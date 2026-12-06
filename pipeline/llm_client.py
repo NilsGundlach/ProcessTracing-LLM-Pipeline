@@ -1,0 +1,275 @@
+"""Provider-agnostischer LLM-Client mit Streaming, Non-Reasoning und Rate-Limit-Backoff."""
+
+import json
+import logging
+import os
+import time
+import urllib.error
+import urllib.request
+from typing import List, Optional
+
+from pipeline.config_loader import PipelineConfig
+from pipeline.models import CaseExtractionBatch, ProcessEvidence
+
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def build_json_schema_from_config(cfg: PipelineConfig) -> dict:
+    """Erzeugt ein generisches JSON-Schema mit dynamischen enum-Constraints aus PipelineConfig."""
+    schema = CaseExtractionBatch.model_json_schema()
+    test_types = sorted({key.split("|", 1)[0] for key in cfg.bayesian.likelihoods})
+    directions = sorted({key.split("|", 1)[1] for key in cfg.bayesian.likelihoods if "|" in key})
+    enum_map = {
+        "case_unit": list(cfg.case_units),
+        "phase": list(cfg.phases),
+        "source_node": list(cfg.process_nodes),
+        "target_node": list(cfg.process_nodes),
+        "test_type": test_types,
+        "mechanism_direction": directions,
+    }
+    props = schema.get("$defs", {}).get("ProcessEvidence", {}).get("properties", {})
+    for field_name, allowed in enum_map.items():
+        if field_name in props and allowed:
+            props[field_name]["enum"] = allowed
+    req_flags = cfg.coding_rules.get("required_flags", [])
+    if "rule_flags" in props and req_flags:
+        props["rule_flags"]["properties"] = {
+            rule["name"]: {"type": "boolean"}
+            for rule in req_flags
+            if isinstance(rule, dict) and rule.get("name")
+        }
+    return schema
+
+
+def _strip_additional_properties(obj):
+    """Entfernt 'additionalProperties' rekursiv für Gemini Developer API Kompatibilität."""
+    if isinstance(obj, dict):
+        return {k: _strip_additional_properties(v) for k, v in obj.items() if k != "additionalProperties"}
+    if isinstance(obj, list):
+        return [_strip_additional_properties(item) for item in obj]
+    return obj
+
+
+def build_prompt_from_config(cfg: PipelineConfig, text_excerpt: str, source_document: str) -> str:
+    """Erstellt einen themenunabhängigen Extraktionsprompt direkt aus PipelineConfig."""
+    edges_txt = "\n".join(f"   - {src} -> {dst}" for src, dst in cfg.allowed_edges)
+    hoop_txt = ", ".join(f"{s}->{t}" for s, t in cfg.coding_rules.get("hoop_edges", []))
+    sg_txt = ", ".join(f"{s}->{t}" for s, t in cfg.coding_rules.get("smoking_gun_edges", []))
+    test_types = sorted({key.split("|", 1)[0] for key in cfg.bayesian.likelihoods})
+    directions = sorted({key.split("|", 1)[1] for key in cfg.bayesian.likelihoods if "|" in key})
+    required_flags = cfg.coding_rules.get("required_flags", [])
+    required_flags_txt = "\n".join(
+        f"   - {rule['name']} bei {', '.join(f'{src}->{dst}' for src, dst in rule['edges'])}"
+        for rule in required_flags
+    )
+    rule_note = cfg.coding_rules.get("no_conflation_note", "")
+    context_line = f"Forschungsfrage / Hypothesenkontext: {cfg.prompt_context}\n" if cfg.prompt_context else ""
+    fallback_units = [u for u in cfg.case_units if u not in cfg.target_case_units]
+    unit_note = (
+        f" (Ziel-Einheiten: {', '.join(cfg.target_case_units)}; Kontext-/Fallback-Einheiten für übergeordnete oder sonstige Fälle: {', '.join(fallback_units)}"
+        " — ordne allgemeine oder übergeordnete Kontextbelege zwingend dort ein, statt sie auszulassen oder auf Ziel-Einheiten umzumappen)"
+        if fallback_units
+        else ""
+    )
+    fallback_phases = [p for p in cfg.phases if p not in cfg.target_phases]
+    phase_note = (
+        f" (Ziel-Phasen: {', '.join(cfg.target_phases)}; Fallback-Phasen außerhalb des Zielzeitraums: {', '.join(fallback_phases)};"
+        " richte 'phase' strikt nach dem beschriebenen historischen Ereigniszeitraum, nicht nach dem Publikationsjahr)"
+        if fallback_phases
+        else ""
+    )
+    test_guidance = (
+        "   Methodik-Hinweis: 'Hoop' = notwendige Struktur-/Kontextbedingung; "
+        "'Smoking_Gun' = trennscharfer Mechanismenbeleg (bei Unklarheit konservativ 'Hoop').\n"
+        if "Hoop" in test_types or "Smoking_Gun" in test_types
+        else ""
+    )
+    return (
+        f"Analysiere den folgenden sozialwissenschaftlichen Textauszug (Projekt: {cfg.project_name}).\n"
+        f"{context_line}"
+        "Extrahiere ausschließlich explizit belegte Kausalzusammenhänge gemäß Schema.\n"
+        f"1. Erlaubte Untersuchungseinheiten ('case_unit'): {', '.join(cfg.case_units)}{unit_note}\n"
+        f"2. Erlaubte Zeitphasen ('phase'): {', '.join(cfg.phases)}{phase_note}\n"
+        f"3. Erlaubte Kausalkette (Whitelist):\n{edges_txt}\n"
+        f"4. Erlaubte Evidenztests ('test_type'): {', '.join(test_types)}. "
+        f"Erlaubte Richtungen ('mechanism_direction'): {', '.join(directions)}.\n"
+        f"{test_guidance}"
+        f"5. Projektregeln: {rule_note}\n"
+        f"   Hoop-Kanten: {hoop_txt or 'keine'}; Smoking-Gun-Kanten: {sg_txt or 'keine'}.\n"
+        f"6. Für folgende Kanten sind diese rule_flags erforderlich:\n{required_flags_txt or '   - keine'}\n"
+        "7. Granularität & Empirie-Gebot:\n"
+        "   - Belegt ein Absatz oder eine Aufzählung mehrere unterschiedliche Kausalkanten, Einheiten oder Phasen, extrahiere jeden eigenständigen Beleg.\n"
+        "   - Bündele jedoch mehrere Sätze, die im selben Absatz denselben Mechanismus für dieselbe Einheit und Phase nur wiederholen oder ausführen, zu EINEM zusammenhängenden Beleg.\n"
+        "   - Ignoriere reine Literaturüberblicke, Theorie-Referate oder Forschungsstand-Zusammenfassungen ohne eigenen empirischen Prozessbezug.\n"
+        "8. Setze verified_by_human immer auf false.\n\n"
+        f"Quelle: {source_document}\nText:\n{text_excerpt}"
+    )
+
+
+def _strip_json_fences(raw_text: str) -> str:
+    cleaned = (raw_text or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\n", 1)[-1].strip()
+    if cleaned.endswith("```"):
+        cleaned = cleaned[:-3].strip()
+    return cleaned
+
+
+def _validate_items_individually(cleaned_json: str, source_document: str, cfg: PipelineConfig) -> CaseExtractionBatch:
+    """Validiert Einzelbelege gegen Schema & PipelineConfig, ohne ganze Chunks zu verlieren."""
+    cleaned_json = _strip_json_fences(cleaned_json)
+    if not cleaned_json:
+        raise ValueError("Leere Modellantwort.")
+    try:
+        batch = CaseExtractionBatch.model_validate_json(cleaned_json)
+        valid = []
+        for ev in batch.evidences:
+            ev.validate_against_config(cfg)
+            valid.append(ev)
+        return CaseExtractionBatch(source_document=batch.source_document, evidences=valid)
+    except (ValueError, TypeError) as exc:
+        raw_obj = json.loads(cleaned_json)
+        if not isinstance(raw_obj, dict) or not isinstance(raw_obj.get("evidences"), list):
+            raise ValueError(f"Ungültiges CaseExtractionBatch-JSON: {exc}") from exc
+        valid_evidences: List[ProcessEvidence] = []
+        for item_index, item in enumerate(raw_obj["evidences"], start=1):
+            try:
+                ev = ProcessEvidence.model_validate(item).validate_against_config(cfg)
+                valid_evidences.append(ev)
+            except (ValueError, TypeError) as item_exc:
+                _LOGGER.warning(
+                    "Evidenzkandidat %d aus '%s' verworfen: %s",
+                    item_index,
+                    source_document,
+                    item_exc,
+                )
+                continue
+        src_doc = str(raw_obj.get("source_document") or source_document).strip() or source_document
+        return CaseExtractionBatch(source_document=src_doc, evidences=valid_evidences)
+
+
+def _call_openai_compatible(
+    prompt: str,
+    source_document: str,
+    cfg: PipelineConfig,
+    endpoint_url: str,
+    api_key: str,
+    model: str,
+    stream: bool = False,
+    no_thinking: bool = True,
+    use_response_format: bool = True,
+    max_tokens: int = 8192,
+    timeout: int = 120,
+) -> CaseExtractionBatch:
+    schema_str = json.dumps(build_json_schema_from_config(cfg), ensure_ascii=False)
+    full_prompt = prompt + f"\n\nAntworte ausschließlich als valides JSON gemäß diesem Schema:\n{schema_str}"
+    payload = {
+        "model": model,
+        "temperature": 0.0,
+        "max_tokens": max_tokens,
+        "messages": [{"role": "user", "content": full_prompt}],
+    }
+    if use_response_format:
+        payload["response_format"] = {"type": "json_object"}
+    if stream:
+        payload["stream"] = True
+    if no_thinking:
+        payload["chat_template_kwargs"] = {"thinking": False}
+
+    req = urllib.request.Request(
+        endpoint_url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+        method="POST",
+    )
+    if stream:
+        parts = []
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            for raw_line in resp:
+                line = raw_line.decode("utf-8", errors="ignore").strip()
+                if not line.startswith("data: "):
+                    continue
+                data_s = line[6:]
+                if data_s == "[DONE]":
+                    break
+                try:
+                    delta = (json.loads(data_s).get("choices") or [{}])[0].get("delta") or {}
+                    if delta.get("content"):
+                        parts.append(delta["content"])
+                except json.JSONDecodeError:
+                    continue
+        content = "".join(parts)
+    else:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        content = data["choices"][0]["message"]["content"]
+
+    return _validate_items_individually(content or "", source_document, cfg)
+
+
+def extract_with_retry(
+    cfg: PipelineConfig,
+    text_excerpt: str,
+    source_document: str,
+    provider: str = "nvidia",
+    model: Optional[str] = None,
+    max_retries: int = 5,
+) -> CaseExtractionBatch:
+    """Führt Extraktion mit Retry-After-Backoff über den gewählten Provider aus."""
+    prompt = build_prompt_from_config(cfg, text_excerpt, source_document)
+    for attempt in range(max_retries + 1):
+        try:
+            if provider == "gemini":
+                from google import genai
+                from google.genai import types
+                client = genai.Client()
+                m = model or cfg.provider_defaults["gemini_lite"]["model"]
+                resp = client.models.generate_content(
+                    model=m,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        temperature=0.0,
+                        response_mime_type="application/json",
+                        response_schema=_strip_additional_properties(build_json_schema_from_config(cfg)),
+                    ),
+                )
+                return _validate_items_individually(resp.text, source_document, cfg)
+            if provider == "nvidia":
+                key = os.environ.get("NVIDIA_API_KEY", "")
+                if not key:
+                    raise RuntimeError("NVIDIA_API_KEY nicht gesetzt.")
+                m = model or cfg.provider_defaults["nvidia"]["model"]
+                return _call_openai_compatible(
+                    prompt, source_document, cfg,
+                    "https://integrate.api.nvidia.com/v1/chat/completions",
+                    key, m, stream=True, no_thinking=True, use_response_format=False,
+                )
+            if provider == "mistral":
+                key = os.environ.get("MISTRAL_API_KEY", "")
+                if not key:
+                    raise RuntimeError("MISTRAL_API_KEY nicht gesetzt.")
+                return _call_openai_compatible(
+                    prompt, source_document, cfg,
+                    "https://api.mistral.ai/v1/chat/completions",
+                    key, model or "mistral-small-latest", stream=False, no_thinking=False,
+                )
+            raise ValueError(f"Unbekannter Provider: {provider}")
+        except urllib.error.HTTPError as exc:
+            if exc.code in (429, 502, 503, 504) and attempt < max_retries:
+                ra = exc.headers.get("Retry-After") if exc.headers else None
+                wait_s = max(int(ra.strip()) if ra and ra.strip().isdigit() else 0, min(60, 10 * (2 ** attempt)))
+                time.sleep(wait_s)
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt < max_retries:
+                time.sleep(min(60, 8 * (2 ** attempt)))
+                continue
+            raise
+        except Exception as exc:
+            status_code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+            if status_code in (429, 502, 503, 504) and attempt < max_retries:
+                time.sleep(min(60, 10 * (2 ** attempt)))
+                continue
+            raise

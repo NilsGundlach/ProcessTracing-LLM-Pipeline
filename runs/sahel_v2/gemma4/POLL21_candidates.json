@@ -1,0 +1,107 @@
+{
+  "source_document": "POLL21_Pollichieni_2021_JNIM_Mali.md",
+  "evidences": [
+    {
+      "evidence_id": "POLL21-0001",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "In the case of Mali, this has been evident and widespread even before the beginning of the civil war in 2012. Considering for instance the corruption perceptions index provided by Transparency International, between 2012 and 2019 Mali has constantly oscillated between a 29 score at its lowest (in 2019) and a 35 one at its highest (in 2015).",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md:1102",
+      "source_id": "POLL21",
+      "ambiguity_note": "Corruption is used here as a proxy for selective allocation/neopatrimonial deficit.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0002",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "Van der Heide and Coleman, for instance, have interviewed members of JNIM currently imprisoned in Mali and their research has shown how the bad citizen–state relationships in Mali is the main push factor for joining the JNIM.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md:1101",
+      "source_id": "POLL21",
+      "ambiguity_note": "Bad citizen-state relationships indicate legitimacy erosion leading to recruitment/splitting of local actors.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0003",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "Finally, in the context of the strategies to increase popular support, the implementation of a parallel welfare system by AQIM and its allies including JNIM has played a crucial role as well. The importance of such initiatives remained constant even during the first stage of the civil war in 2012–2013 and in more recent times. With the implementation of a parallel welfare system, AQIM and its allies pose as a complete and more proficient model of governance for those parts of the Malian population who feel neglected or ignored by the state.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md:1101",
+      "source_id": "POLL21",
+      "ambiguity_note": "Parallel welfare system is a clear case of governance substitution (social services/welfare).",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0004",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "In August 2017 for instance, some members of the government-backed militia of the Mouvement Populaire pour le Salut D’Azawad (MPSA) left their checkpoint in Nibkit, near Timbuktu, after the local JNIM commanders released a letter threatening them. This case shows how JNIM’s credibility to harm law enforcement and pro-government militias was so high as to induce some of them to avoid implementing the rule of law or to tackle the organisation.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md:1104",
+      "source_id": "POLL21",
+      "ambiguity_note": "The threat induced pro-government actors (elites/militias) to stop implementing the rule of law, effectively creating a space for governance substitution by the insurgent group.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0005",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "the increase in violence against civilians is also related to the expansion of the group’s activities outside Mali (more specifically in Burkina Faso and Niger) and consequently such increase can be related to the ones outside the focus of this research.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md:1105",
+      "source_id": "POLL21",
+      "ambiguity_note": "The text links the increase in violence (territorial conflict/violence) to the expansion of activities from/to neighboring states (Burkina Faso, Niger), which fits the H2 Spillover logic.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0006",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "a more pragmatic approach by the group in pursuing peace talks with communities as demonstrated by the negotiations held with local militias, and occasionally law enforcement and the military, in the Farabougu village and in the Mopti region.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md:1106",
+      "source_id": "POLL21",
+      "ambiguity_note": "The text describes negotiations with local militias and law enforcement as a pragmatic approach to peace talks with communities, which fits the 'Governance Substitution' (mediation/protection) logic within the H1 chain.",
+      "verified_by_human": false
+    }
+  ]
+}

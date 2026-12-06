@@ -1,0 +1,334 @@
+"""Generische Konsolidierung und Multi-Coder-Zusammenführung von Evidenzkandidaten."""
+
+import json
+import math
+import re
+from difflib import SequenceMatcher
+from pathlib import Path
+from typing import Iterable, List, Optional, Tuple
+
+from pipeline.config_loader import PipelineConfig
+from pipeline.models import CaseExtractionBatch, ProcessEvidence
+from pipeline.qa_checks import atomic_write_text
+
+
+def load_evidences_compat(json_path: str | Path, cfg: PipelineConfig) -> List[ProcessEvidence]:
+    """Lädt sowohl das generische Schema (case_unit) als auch Alt-Exporte (region)."""
+    raw = json.loads(Path(json_path).read_text(encoding="utf-8"))
+    items = raw.get("evidences", [])
+    out: List[ProcessEvidence] = []
+    for item in items:
+        mapped = dict(item)
+        if "case_unit" not in mapped and "region" in mapped:
+            mapped["case_unit"] = mapped.pop("region")
+        legacy_governance_flag = mapped.pop("is_governance_not_violence", None)
+        if legacy_governance_flag is not None:
+            mapped.setdefault("rule_flags", {}).setdefault(
+                "governance_not_violence", legacy_governance_flag
+            )
+            mapped.setdefault("rule_flag_checked", legacy_governance_flag)
+        evidence = ProcessEvidence.model_validate(mapped)
+        out.append(evidence.validate_against_config(cfg))
+    return out
+
+
+def _normalize_quote(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").strip().lower())
+
+
+def _quote_tokens(text: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9äöüß]{3,}", (text or "").lower()))
+
+
+def _quotes_match(quote_a: str, quote_b: str, threshold: float, token_overlap: float = 0.65) -> bool:
+    norm_a = _normalize_quote(quote_a)
+    norm_b = _normalize_quote(quote_b)
+    if not norm_a or not norm_b:
+        return False
+    if norm_a == norm_b:
+        return True
+    if min(len(norm_a), len(norm_b)) >= 30 and (norm_a in norm_b or norm_b in norm_a):
+        return True
+    if SequenceMatcher(None, norm_a, norm_b).ratio() >= threshold:
+        return True
+    tok_a = _quote_tokens(norm_a)
+    tok_b = _quote_tokens(norm_b)
+    if min(len(tok_a), len(tok_b)) >= 5:
+        overlap = len(tok_a & tok_b) / min(len(tok_a), len(tok_b))
+        if overlap >= token_overlap:
+            return True
+    return False
+
+
+def _canonical_source_key(ev: ProcessEvidence) -> str:
+    sid = (ev.source_id or "").strip()
+    if sid:
+        return re.sub(r"\.(md|markdown|pdf|txt)$", "", sid, flags=re.IGNORECASE)
+    return ev.evidence_id.split("-", 1)[0]
+
+
+def _with_note(existing: Optional[str], tag: str) -> str:
+    base = (existing or "").strip()
+    if not base:
+        return tag
+    if tag in base:
+        return base
+    return f"{tag} | {base}"
+
+
+def _extract_clarification_reasons(
+    status: str,
+    ev: ProcessEvidence,
+    cfg: PipelineConfig,
+    conflict_summary: str = "",
+) -> List[str]:
+    reasons: List[str] = []
+    if status == "Konflikt":
+        reasons.append(conflict_summary or "Modell-Konflikt bei Testtyp oder Richtung")
+    if "ambivalent" in ev.mechanism_direction.lower() or "gegenbeleg" in ev.mechanism_direction.lower():
+        reasons.append(f"Gegenbeleg/Ambivalenz ({ev.mechanism_direction}) fachlich prüfen")
+    if cfg.target_case_units and ev.case_unit not in cfg.target_case_units:
+        reasons.append(f"Kontext-/Fallback-Einheit '{ev.case_unit}' (außerhalb target_case_units)")
+    if cfg.target_phases and ev.phase not in cfg.target_phases:
+        reasons.append(f"Phase '{ev.phase}' außerhalb target_phases")
+    raw_note = re.sub(r"^\[(Konflikt[^\]]*|Konsens[^\]]*|Einzelcodierung[^\]]*)\]\s*\|\s*", "", ev.ambiguity_note or "").strip()
+    raw_note = re.sub(r"^\[(Konflikt[^\]]*|Konsens[^\]]*|Einzelcodierung[^\]]*)\]$", "", raw_note).strip()
+    if raw_note:
+        reasons.append(f"Hinweis: {raw_note[:160]}")
+    return reasons
+
+
+def _write_merged_review(
+    review_path: Path,
+    entries: List[Tuple[str, str, ProcessEvidence, str]],
+    stats: dict,
+    cfg: PipelineConfig,
+) -> None:
+    priority_order = {"Konflikt": 0, "Einzelcodierung": 1, "Konsens": 2}
+    ordered = sorted(
+        entries,
+        key=lambda item: (
+            priority_order.get(item[0], 9),
+            item[2].case_unit,
+            item[2].source_id or "",
+            item[2].evidence_id,
+        ),
+    )
+    clarify_rows = []
+    routine_rows = []
+    for status, coders, ev, conflict_summary in ordered:
+        reasons = _extract_clarification_reasons(status, ev, cfg, conflict_summary)
+        if reasons:
+            clarify_rows.append((status, coders, ev, "; ".join(reasons)))
+        else:
+            routine_rows.append((status, coders, ev))
+
+    lines = [
+        "# Konsolidierte Evidenzkandidaten – Human Review",
+        "",
+        f"- Eingabekandidaten gesamt: {stats['total_input']}",
+        f"- Konsolidierte Kandidaten: {stats['merged_count']}",
+        f"- **Zu klärende Kandidaten (separat ausgewiesen): {len(clarify_rows)}**",
+        f"- Konflikte (verschiedene Richtung/Testtyp): {stats['conflict_count']}",
+        f"- Einzelcodierungen (nur ein Coder/Modell): {stats['single_coder_count']}",
+        f"- Konsens-Belege (mehrere Coder/Modelle einig): {stats['consensus_count']}",
+        f"- Bereinigte Dubletten innerhalb desselben Coders: {stats['deduped_within_coder']}",
+        "",
+        "## Zu klärende Kandidaten (Action Required)",
+        "",
+    ]
+    if clarify_rows:
+        lines.extend([
+            "| Status | Coder | ID | Fall | Phase | Kante | Test / Richtung | Problem / Klärungsgrund | Zitat |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        ])
+        for status, coders, ev, problem in clarify_rows:
+            quote_short = ev.evidence_quote.replace("|", "/").replace("\n", " ")[:140]
+            if len(ev.evidence_quote) > 140:
+                quote_short += "..."
+            problem_clean = problem.replace("|", "/").replace("\n", " ")
+            lines.append(
+                f"| {status} | {coders} | `{ev.evidence_id}` | {ev.case_unit} | {ev.phase} | "
+                f"`{ev.source_node} -> {ev.target_node}` | {ev.test_type} / {ev.mechanism_direction} | "
+                f"{problem_clean} | {quote_short} |"
+            )
+    else:
+        lines.append("Keine offenen Klärungsfälle erkannt.")
+
+    lines.extend([
+        "",
+        "## Unauffällige Kandidaten (Stichproben-Kontrolle)",
+        "",
+        "| Status | Coder | ID | Fall | Phase | Kante | Test / Richtung | Zitat |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ])
+    for status, coders, ev in routine_rows:
+        quote_short = ev.evidence_quote.replace("|", "/").replace("\n", " ")[:180]
+        if len(ev.evidence_quote) > 180:
+            quote_short += "..."
+        lines.append(
+            f"| {status} | {coders} | `{ev.evidence_id}` | {ev.case_unit} | {ev.phase} | "
+            f"`{ev.source_node} -> {ev.target_node}` | {ev.test_type} / {ev.mechanism_direction} | {quote_short} |"
+        )
+    atomic_write_text(review_path, "\n".join(lines) + "\n")
+
+
+def merge_evidence_batches(
+    cfg: PipelineConfig,
+    labeled_inputs: Iterable[Tuple[str, str | Path]],
+    output_path: str | Path,
+    quote_similarity: float = 0.78,
+    min_coders: int = 1,
+) -> dict:
+    """Führt mehrere Extraktions-JSONs (Quellen/Modelle) themenunabhängig zusammen."""
+    if not math.isfinite(quote_similarity) or not 0.0 <= quote_similarity <= 1.0:
+        raise ValueError("quote_similarity muss zwischen 0.0 und 1.0 liegen.")
+    if min_coders < 1:
+        raise ValueError("min_coders muss mindestens 1 sein.")
+
+    out_file = Path(output_path)
+    review_file = out_file.with_name(f"{out_file.stem}_review.md")
+    protected_outputs = {out_file.resolve(), review_file.resolve()}
+    inputs = list(labeled_inputs)
+    for _, input_path in inputs:
+        if Path(input_path).resolve() in protected_outputs:
+            raise ValueError(
+                f"Merge-Ausgabe oder Review-Datei darf keine Eingabedatei überschreiben: {input_path}"
+            )
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+
+    loaded: List[Tuple[str, ProcessEvidence]] = []
+    for label, path in inputs:
+        for ev in load_evidences_compat(path, cfg):
+            loaded.append((label, ev))
+
+    loaded.sort(
+        key=lambda item: (
+            _canonical_source_key(item[1]),
+            _normalize_quote(item[1].evidence_quote),
+            item[0],
+            item[1].model_dump_json(),
+        )
+    )
+
+    clusters: List[List[Tuple[str, ProcessEvidence]]] = []
+    deduped_within_coder = 0
+
+    for label, ev in loaded:
+        src_key = _canonical_source_key(ev)
+        matched_cluster = None
+        for cluster in clusters:
+            _, rep_ev = cluster[0]
+            if (
+                _canonical_source_key(rep_ev) == src_key
+                and _quotes_match(rep_ev.evidence_quote, ev.evidence_quote, quote_similarity)
+            ):
+                matched_cluster = cluster
+                break
+        if matched_cluster is None:
+            clusters.append([(label, ev)])
+            continue
+
+        same_coder_exact = any(
+            lbl == label
+            and existing.case_unit == ev.case_unit
+            and existing.phase == ev.phase
+            and existing.source_node == ev.source_node
+            and existing.target_node == ev.target_node
+            and existing.test_type == ev.test_type
+            and existing.mechanism_direction == ev.mechanism_direction
+            for lbl, existing in matched_cluster
+        )
+        if same_coder_exact:
+            deduped_within_coder += 1
+            continue
+        matched_cluster.append((label, ev))
+
+    merged_entries: List[Tuple[str, str, ProcessEvidence, str]] = []
+    consensus_count = 0
+    conflict_count = 0
+    single_coder_count = 0
+    filtered_by_quorum = 0
+
+    for idx, cluster in enumerate(clusters, start=1):
+        coders = sorted({lbl for lbl, _ in cluster})
+        if len(coders) < min_coders:
+            filtered_by_quorum += 1
+            continue
+        coder_str = ", ".join(coders)
+        sigs = {
+            (
+                ev.case_unit,
+                ev.phase,
+                ev.source_node,
+                ev.target_node,
+                ev.test_type,
+                ev.mechanism_direction,
+            )
+            for _, ev in cluster
+        }
+
+        if len(coders) > 1 and len(sigs) == 1:
+            consensus_count += 1
+            _, rep = max(cluster, key=lambda item: len(item[1].evidence_quote))
+            merged_ev = rep.model_copy(
+                update={
+                    "evidence_id": f"MRG-{idx:04d}",
+                    "ambiguity_note": _with_note(rep.ambiguity_note, f"[Konsens: {coder_str}]"),
+                    "verified_by_human": all(ev.verified_by_human for _, ev in cluster),
+                }
+            )
+            merged_entries.append(("Konsens", coder_str, merged_ev, ""))
+        elif len(coders) > 1 and len(sigs) > 1:
+            diff_fields = []
+            for fld in ("case_unit", "phase", "source_node", "target_node", "test_type", "mechanism_direction"):
+                vals = {lbl: getattr(ev, fld) for lbl, ev in cluster}
+                if len(set(vals.values())) > 1:
+                    diff_fields.append(f"{fld}: " + " vs. ".join(f"{k}={v}" for k, v in vals.items()))
+            conflict_desc = "; ".join(diff_fields)
+            for sub_idx, (lbl, ev) in enumerate(cluster, start=1):
+                conflict_count += 1
+                merged_ev = ev.model_copy(
+                    update={
+                        "evidence_id": f"MRG-{idx:04d}-{sub_idx}",
+                        "ambiguity_note": _with_note(
+                            ev.ambiguity_note,
+                            f"[Konflikt ({coder_str}): {conflict_desc} | Coder={lbl}]",
+                        ),
+                        "verified_by_human": False,
+                    }
+                )
+                merged_entries.append(("Konflikt", lbl, merged_ev, f"Modell-Konflikt ({conflict_desc})"))
+        else:
+            for sub_idx, (lbl, ev) in enumerate(cluster, start=1):
+                single_coder_count += 1
+                ev_id = f"MRG-{idx:04d}" if len(cluster) == 1 else f"MRG-{idx:04d}-{sub_idx}"
+                merged_ev = ev.model_copy(
+                    update={
+                        "evidence_id": ev_id,
+                        "ambiguity_note": _with_note(ev.ambiguity_note, f"[Einzelcodierung: {lbl}]"),
+                    }
+                )
+                merged_entries.append(("Einzelcodierung", lbl, merged_ev, ""))
+
+    merged_evidences = [ev for _, _, ev, _ in merged_entries]
+    batch = CaseExtractionBatch(
+        source_document=f"merged_{cfg.project_name}",
+        evidences=merged_evidences,
+    )
+    atomic_write_text(out_file, batch.model_dump_json(indent=2) + "\n")
+
+    stats = {
+        "total_input": len(loaded),
+        "merged_count": len(merged_evidences),
+        "consensus_count": consensus_count,
+        "conflict_count": conflict_count,
+        "single_coder_count": single_coder_count,
+        "deduped_within_coder": deduped_within_coder,
+        "filtered_by_quorum": filtered_by_quorum,
+        "min_coders": min_coders,
+        "output_path": str(out_file),
+        "review_path": str(review_file),
+    }
+    _write_merged_review(review_file, merged_entries, stats, cfg)
+    return stats

@@ -1,0 +1,112 @@
+{
+  "project_name": "example_policy_tracing",
+  "schema_version": "2.0.0",
+  "case_units": [
+    "Case_A",
+    "Case_B",
+    "Control_Case",
+    "Context_Other"
+  ],
+  "target_case_units": [
+    "Case_A",
+    "Case_B",
+    "Control_Case"
+  ],
+  "phases": [
+    "2010-2015",
+    "2016-2020",
+    "Pre_2010",
+    "Post_2020"
+  ],
+  "target_phases": [
+    "2010-2015",
+    "2016-2020"
+  ],
+  "process_nodes": [
+    "1_Agenda_Setting",
+    "2_Coalition_Building",
+    "3_Policy_Adoption",
+    "4_Implementation",
+    "H2_External_Shock"
+  ],
+  "allowed_edges": [
+    ["1_Agenda_Setting", "2_Coalition_Building"],
+    ["2_Coalition_Building", "3_Policy_Adoption"],
+    ["3_Policy_Adoption", "4_Implementation"],
+    ["H2_External_Shock", "3_Policy_Adoption"],
+    ["H2_External_Shock", "4_Implementation"]
+  ],
+  "coding_rules": {
+    "hoop_edges": [
+      ["1_Agenda_Setting", "2_Coalition_Building"]
+    ],
+    "smoking_gun_edges": [
+      ["3_Policy_Adoption", "4_Implementation"]
+    ],
+    "required_flags": [
+      {
+        "name": "implementation_not_rhetoric",
+        "edges": [
+          ["2_Coalition_Building", "3_Policy_Adoption"],
+          ["3_Policy_Adoption", "4_Implementation"]
+        ]
+      }
+    ],
+    "incompatible_directions": [
+      {
+        "source_node": "H2_External_Shock",
+        "forbidden_direction": "supports_H1"
+      }
+    ],
+    "no_conflation_note": "Require rule_flag_checked=true for formal policy adoption / implementation (not mere rhetoric)."
+  },
+  "bayesian": {
+    "hypotheses": ["H1_internal", "H2_external", "H1xH2_interaction"],
+    "prior": {
+      "H1_internal": 0.3333333333333333,
+      "H2_external": 0.3333333333333333,
+      "H1xH2_interaction": 0.3333333333333333
+    },
+    "gamma_within_study": 0.50,
+    "likelihoods": {
+      "Smoking_Gun|supports_H1": {"H1_internal": 0.85, "H2_external": 0.15, "H1xH2_interaction": 0.75},
+      "Hoop|supports_H1": {"H1_internal": 0.80, "H2_external": 0.45, "H1xH2_interaction": 0.75},
+      "Smoking_Gun|supports_H2": {"H1_internal": 0.15, "H2_external": 0.85, "H1xH2_interaction": 0.75},
+      "Hoop|supports_H2": {"H1_internal": 0.45, "H2_external": 0.80, "H1xH2_interaction": 0.75},
+      "Smoking_Gun|ambivalent": {"H1_internal": 0.40, "H2_external": 0.40, "H1xH2_interaction": 0.60},
+      "Hoop|ambivalent": {"H1_internal": 0.45, "H2_external": 0.45, "H1xH2_interaction": 0.60}
+    },
+    "absence_rules": [
+      {
+        "name": "missing_policy_adoption",
+        "match_any": [
+          {"mechanism_direction": "supports_H1", "source_node": "3_Policy_Adoption"},
+          {"mechanism_direction": "supports_H1", "target_node": "3_Policy_Adoption"}
+        ],
+        "likelihoods": {"H1_internal": 0.20, "H2_external": 0.90, "H1xH2_interaction": 0.25}
+      },
+      {
+        "name": "missing_external_shock",
+        "match_any": [
+          {"mechanism_direction": "supports_H2"}
+        ],
+        "likelihoods": {"H1_internal": 0.85, "H2_external": 0.20, "H1xH2_interaction": 0.35}
+      }
+    ]
+  },
+  "qa_settings": {
+    "pages_per_chunk": 3,
+    "overlap_pages": 1,
+    "max_chars": 24000,
+    "quote_word_overlap_threshold": 0.70,
+    "corpus_author_keywords": [
+      "Smith", "Doe", "Mueller"
+    ]
+  },
+  "provider_defaults": {
+    "nvidia": {"model": "minimaxai/minimax-m3.1-flash", "delay_s": 6.0, "thinking": false, "stream": true},
+    "gemini_flash": {"model": "gemini-3-flash-preview", "delay_s": 12.0, "rpd_limit": 20},
+    "gemini_lite": {"model": "gemini-3.5-flash-lite", "delay_s": 5.0, "rpd_limit": 500},
+    "gemma4": {"model": "gemma-4-31b-it", "delay_s": 18.0, "tpm_limit": 16000}
+  }
+}

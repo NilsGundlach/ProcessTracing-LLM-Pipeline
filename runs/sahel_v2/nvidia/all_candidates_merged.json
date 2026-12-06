@@ -1,0 +1,1999 @@
+{
+  "source_document": "merged_sahel_v2_nvidia",
+  "evidences": [
+    {
+      "evidence_id": "TSCH23-0001",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Mobile herders of the Peul in northern Tillabéri have also felt inadequately represented in the various bodies and thus discriminated against. For example, some interviewees complained about the systematic exclusion from humanitarian aid distributed by the ‘traditional’ cantonal chiefs since Niger’s independence.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseiten 2",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Text beschreibt systematische Benachteiligung bei der Verteilung humanitärer Hilfe und daraus resultierende Diskriminierungserfahrungen; ein direkter Kausalzusammenhang zur Legitimitätserosion wird jedoch nur naheliegend, nicht explizit formuliert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0002",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Climate change and recurrent droughts, population growth, but also controversial land distribution practices have increasingly limited the availability of natural resources in recent decades, leading to crop failures, depleted livestock and fish stocks, and food insecurity.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 2",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Kontroversielle Landverteilung wird als strukturelle Ursache knapper Ressourcen beschrieben; eine dadurch verursachte Legitimitätserosion wird im Text nicht ausdrücklich benannt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0003",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The Communal and local land rights commissions were established in the course of the decentralisation process that began in 2004. Their capacity to act was however often limited due to the divergent interests and power claims of their members. For example, ‘traditional’ village chiefs from farmer communities, as heads of the local commissions and owners of agricultural land, would often block mobile cattle herders’ access to water points with their sizeable plots.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 3",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Blockade des Zugangs zu Wasserstellen durch die Landrechtskommissionen belegt selektive Ressourcenallokation; der Bezug zu einer daraus folgenden Legitimitätserosion bleibt implizit.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0004",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Although apolitical by statute, the ‘traditional’ chiefs have – due to their proximity to the government – been accused by parts of the population of partiality or of exploiting their privileges for their own purposes.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 2",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Vorwurf der Parteilichkeit und Privilegiennutzung zeigt eine Erosion der Legitimität traditioneller Autoritäten; eine daraus folgende Elitenkooptation oder Spaltung wird nicht explizit als Prozess beschrieben.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0005",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Nigerien Peul in particular felt marginalised and threatened by systematically organised looting and acts of violence perpetrated under the complicity of state actors.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 3",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Marginalisierung und Gewalt unter Beteiligung staatlicher Akteure belegen einen Legitimitätsverlust; eine konkrete Elitenkooptation oder Elitenspaltung wird im Auszug nicht explizit belegt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0006",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "For actors in Tillabéri, however, the emergence of jihadist groups and the escalation of violence provided the opportunity to assert or defend their own political, economic or social interests by force of arms in a context of increasing insecurity.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 3",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Text beschreibt die opportunistische Nutzung der Unsicherheit durch lokale Akteure zur Durchsetzung eigener Interessen, nennt aber weder explizit Elitenkooptation noch konkrete Governance-Substitution in Form von Schutz, Schlichtung oder Zakat-Abgaben. Die Kante wird daher nur konservativ als Hoop-Kontextbeleg geführt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0007",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Yet, local conflicts over political representation and participation, the use of resources and the control of informal mining areas and trade routes all offered transnational jihadist organisations fertile grounds to locally recruit fighters and supporters and thus open up new territories for their claims to power.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 3",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Text belegt, dass lokale Konflikte transnationalen Dschihadistenorganisationen die Rekrutierung und Ausweitung territorialer Herrschaftsansprüche ermöglichten. Explizite Governance-Substitution durch Schutz, Schlichtung oder Zakat-Abgaben wird jedoch nicht beschrieben; daher konservativ als Hoop und nicht als trennscharfer Nachweis der Governance-Kante gewertet.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0008",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In the course of the Tuareg rebellions that flared up on both sides of the border in the 1990s and the increased circulation of weapons, the clashes became ever bloodier. In 1997, after a massacre by Tuareg on Peul resulting in more than 50 deaths, members of the Peul founded the ‘North Tillabéri Self-Defence Militia’. Although the militia was dissolved in 2011 in the course of a reconciliation process between the two groups, neither the demobilised militiamen’s demand to be integrated into the Nigerien security forces nor to receive alternative sources of income were met.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseiten 3-4",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Text belegt einen grenzüberschreitenden Konflikt und die anschließende Bildung einer Selbstverteidigungsmiliz, aber keine formale Elitenkooptation oder Spaltung im Sinne der Whitelist; daher konservativ als Hoop für den exogenen Spillover kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0009",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "When, with the collapse of the Gaddafi regime in 2011, Malian Tuareg fighters returned from Libya to northern Mali and another Tuareg rebellion broke out in 2012, the old conflict between Tuareg and Peul in the border regions flared up again. The ‘al-Qaida in the Maghreb’ splinter group ‘Jama‘at at-Tawhid wa-l-Jihad fi Gharb Ifriqiya’, founded by the later-to-be ISGS leader Adnan Abu Walid al-Sahrawi in 2011 and known by the French acronym MUJAO, exploited the intercommunal tensions between Tuareg and Peul to recruit former members of the officially demobilised Nigerien Peul militia.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 4",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Rekrutierung ehemaliger, demobilisierter Milizmitglieder durch eine aus Mali stammende Splittergruppe belegt einen exogenen, grenzüberschreitenden Rekrutierungsmechanismus. Eine Elitenkooptation im engeren Sinne wird nicht explizit belegt; konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0010",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In alliance with other Islamist groups, MUJAO then drove the Tuareg militias of the National Liberation Movement of Azawad (Mouvement National de Libération de l’Azawad, MNLA) out of their strongholds in northern Mali. Among the MUJAO recruits were also two Nigeriens, Doundou Chefou and Aboubacar \"Petit\" Chafori, who in the following years were held responsible as ISGS commanders for many attacks in Niger.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 4",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Text belegt die Verdrängung einer Tuareg-Miliz in Nordmali durch eine verbündete islamistische Gruppe und die spätere Übernahme von Angriffen in Niger durch nigrische MUJAO-Rekruten. Dies stützt einen exogenen Spillover in die Gewaltkonkurrenz, ohne einen trennscharfen Nachweis der vollen Kette.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0011",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "When the Islamist groups were driven out of northern Mali by the French military operation Serval in January 2013, MUJAO leader al-Sahrawi retreated from Gao to the areas along the Malian-Nigerien border. In 2015, he declared his armed group’s affiliation to the Islamic State in Iraq and Syria (ISIS) and appointed himself as its emir. Through his alliance with the former Nigerien Peul militiamen, his organisation, now called ISGS, was able to successfully establish itself as a violent actor in northern Tillabéri.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 5",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Verdrängung aus Nordmali führte zur Verlagerung der Organisation an die Mali-Niger-Grenze und zur Etablierung als gewaltbereiter Akteur in Nord-Tillabéri. Der Text belegt keine formale Elitenkooptation; der Beleg wird daher auf die Gewaltkonkurrenz-Ebene und konservativ als Hoop gesetzt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0012",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "For the mostly young, male cattle herders from northern Tillabéri who joined MUJAO, the jihadist idea was however insignificant: they had neither attended a Koranic school nor had they practised Islamic ritual prayer, which is otherwise firmly anchored in Nigerien society, when on the move with their cattle herds. Rather, they saw their participation in the armed conflict in northern Mali as an opportunity to strengthen their position in the decades-old conflict with Malian Daoussahak Tuareg and to better protect themselves and their families from violent attacks.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseiten 4-5",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Text beschreibt den Beitritt zu einer aus Mali stammenden Gewaltorganisation als Mittel der Selbstschutz- und Positionsstärkung, nicht als explizite Übernahme von Schutz-, Schlichtungs- oder Zakat-G governance. Governance-Substitution wird daher nur konservativ als Hoop mit governance_not_violence kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0013",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In 2016, in the face of increasing insecurity, villagers in the Torodi department expressed a desire to form self-defence groups similar to the ‘Koglweogo’ in neighbouring Burkina Faso in order to be able to defend themselves against the violence of the criminal gangs. Their cause was supported by local elites. Even though the self-defence groups in Torodi were never formally authorised, according to Nigerien media reports, Mohamed Bazoum, at the time Niger’s interior minister, gave the green light for the establishment of the so-called ‘Korogo’ in October 2016.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 5",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Bildung von Selbstverteidigungsgruppen in Torodi wird explizit als Schutzfunktion beschrieben und von lokalen Eliten sowie dem Innenminister gedeckt. Die Gruppen wurden jedoch nie formal autorisiert; die Verbindung zur nachfolgenden Gewaltkonkurrenz ist nur mittelbar über die Kriminalitäts- und Sicherheitslage, daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0014",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The National Coordination Centre for Security Risks (CNAP), which is affiliated to the prime minister’s cabinet, estimates that the ‘Korogo’ in Torodi recruited in two years over 1,000 members, most of whom were themselves involved in criminal activities. Accordingly, they were “former bandits who tracked down other bandits in the bush”. Within a very short time, numerous arrests were carried out with the help of the ‘Korogo’, in the course of which, according to the CNAP, human rights violations such as torture were committed.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 5",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Korogo übernahmen faktisch Schutz- und Verfolgungsaufgaben (Arrestierungen) und rekrutierten stark in kriminellen Kreisen. Der Text belegt eine Governance-Substitution im Schutzbereich, aber keine explizite territoriale Gewaltkonkurrenz; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0015",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "When the Islamist groups were driven out of northern Mali by the French military operation Serval in January 2013, MUJAO leader al-Sahrawi retreated from Gao to the areas along the Malian-Nigerien border. In 2015, he declared his armed group's affiliation to the Islamic State in Iraq and Syria (ISIS) and appointed himself as its emir. Through his alliance with the former Nigerien Peul militiamen, his organisation, now called ISGS, was able to successfully establish itself as a violent actor in northern Tillabéri.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseiten 5-6",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Text belegt einen grenzüberschreitenden Rückzug und eine Allianz mit lokalen Milizen in Tillabéri; eine konkrete Elitenkooptation oder Spaltung wird jedoch nicht explizit benannt. Daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0016",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In 2016, in the face of increasing insecurity, villagers in the Torodi department expressed a desire to form self-defence groups similar to the 'Koglweogo' in neighbouring Burkina Faso in order to be able to defend themselves against the violence of the criminal gangs. Their cause was supported by local elites. Even though the self-defence groups in Torodi were never formally authorised, according to Nigerien media reports, Mohamed Bazoum, at the time Niger's interior minister, gave the green light for the establishment of the so-called 'Korogo' in October 2016.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 5",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Explizit belegt sind die Unterstützung durch lokale Eliten und die Duldung durch den Innenminister; dies zeigt eine Verknüpfung von Eliten und nichtstaatlicher Schutzfunktion. Die Richtung der Elitenkooptation bzw. Spaltung ist im Text jedoch nicht eindeutig als gerichteter Mechanismus formuliert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0017",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Although the area calmed down at first, some members of the gangs who managed to avoid the brutal arrests joined jihadist groups in Mali. At the end of 2018, several returned heavily armed to their villages in southwestern Niger to regain their original zones of influence – in the name of JNIM. The members of the 'Korogo' were their first target and in less than a year, all village militias had disbanded.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 6",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Explizit belegt ist die Rückkehr bewaffneter Akteure zur Wiederherstellung ihrer Einflusszonen und die Auflösung der Dorfmilizen. Ein direkter kausaler Nachweis, dass die nichtstaatliche Schutz- und Ordnungsfunktion der Korogo die Gewaltkonkurrenz verursachte, wird nicht formuliert; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0018",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Within a few years, ISGS and JNIM had successfully expanded their zones of influence in Niger's Tillabéri region. Their actions were not so much determined by the attempt to take over territories; rather, both groups succeeded in establishing themselves as an alternative force of order in some areas, even without a permanent stationary presence, and thus in bringing the local population under their control.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 7",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Explizit belegt ist die Etablierung von ISGS und JNIM als alternative Ordnungs- und Schutzmacht mit territorialer Herrschaft über die Bevölkerung. Dies entspricht Governance-Substitution im Bereich Schutz und geht mit expandierenden Einflusszonen einher.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0019",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "By mobilising various local conflict actors and intervening in local conflict dynamics, both ISGS and JNIM were able to generate legitimacy among parts of the population, i.e. a belief in the rightfulness of their violence and their claims to authority. Promises of protection in an increasingly violent environment were of great importance. In addition, the emergence of jihadist violence offered marginalised groups the opportunity for social revolt.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 7",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Explizit belegt sind die Mobilisierung lokaler Konfliktakteure, die Intervention in lokale Konfliktdynamiken und Schutzversprechen als Grundlage von Legitimität und Herrschaft. Der Text formuliert jedoch keinen eindeutig gerichteten kausalen Nachweis der Gewaltkonkurrenz; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0020",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The initial success of the mobilisation can be explained by the further escalation of violence in the historical conflict between Peul and Tuareg in the Niger-Malian border areas. For some Peul from northern Tillabéri, the lack of state security guarantees made a liaison with al-Sahrawi appear to be the only way to protect themselves from attacks. Experiences of discrimination in the course of state-led counter-offensives also explain why attacks on state security forces carried out in the name of ISGS found approval.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 7",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Explizit belegt ist, dass fehlende staatliche Sicherheitsgarantien den Kontakt zu al-Sahrawi als Schutzoption erscheinen ließen und die Gewalteskalierung die Mobilisierung der ISGS begünstigte. Die Kante Governance-Substitution -> Gewaltkonkurrenz wird nur indirekt über die Schutzfunktion und die daraus folgende Eskalation getragen; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0021",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "A key event in this regard was the attack by armed Tuareg on a Peul village in northern Tillabéri in February 2014, during which state security forces did not intervene despite the villagers’ request for help. Only with the support of Peul militiamen who had returned from Mali was it possible to repel the raid. Unilateral arrests of Peul following the fighting strengthened the perception of state repression and justified the decision of some Peul members to use armed force “against the interests of the Nigerien state”.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Passage belegt eine ausbleibende staatliche Sicherheitsgarantie und daraus folgende Legitimitätserosion; die Kausalität wird als Wahrnehmung und Rechtfertigung beschrieben, nicht als zwingende Struktur.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0022",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The initial success of the mobilisation can be explained by the further escalation of violence in the historical conflict between Peul and Tuareg in the Niger-Malian border areas. For some Peul from northern Tillabéri, the lack of state security guarantees made a liaison with al-Sahrawi appear to be the only way to protect themselves from attacks. Experiences of discrimination in the course of state-led counter-offensives also explain why attacks on state security forces carried out in the name of ISGS found approval.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 7",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die zeitliche Verortung ist nur über den Kontext der historischen Peul-Tuareg-Konflikte und die vor 2017 einsetzende ISGS-Expansion möglich; der genaue Beginn der staatlichen Diskriminierung wird nicht datiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0023",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Military counter-terrorism operations contributed to a further fragmentation of society and an escalation of violence, which allowed ISGS to assert itself as a regional protection force. Again and again, Peul found themselves stigmatised as potential terrorists or supporters on the basis of their ethnicity and thus exposed to indiscriminate violence.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Passage verbindet staatliche Gegeninsurgenzmaßnahmen mit gesellschaftlicher Fragmentierung und der Etablierung einer Schutzrolle von ISGS; der konkrete Beginn der Operationen wird nicht angegeben, die Zuordnung zur Phase 2017-2020 folgt dem Kontext der anschließend datierten 2017/2018-Kooperation.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0024",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In particular, the collaboration of France and Niger with the Malian Tuareg militias MSA and GATIA in 2017 and 2018 exacerbated social tensions in northern Tillabéri and fuelled the radicalisation and recruitment of Peul into the ranks of jihadist groups. The alliance was interpreted among the Peul as an expression of an internationally supported strategy of “ethnic cleansing” and led to another series of attacks.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Explizit datierte Belege für die Zusammenarbeit mit malischen Tuareg-Milizen in 2017 und 2018; die Passage belegt soziale Spannungen und Rekrutierung, nicht unmittelbar die Legitimitätserosion selbst.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0025",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "By mobilising various local conflict actors and intervening in local conflict dynamics, both ISGS and JNIM were able to generate legitimacy among parts of the population, i.e. a belief in the rightfulness of their violence and their claims to authority.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 7",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Passage beschreibt Legitimitätsgenerierung durch Einbindung lokaler Konfliktakteure, aber keine konkrete Elitenkooptation oder Spaltung; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0026",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "However, the absence of state security guarantees and the experiences of violence and discrimination not only helped ISGS in northern Tillabéri to mobilise combatants and supporters and gain a certain degree of support for attacks against state institutions. Indeed, they also enabled the group to exercise political authority and social control at the local level by promising security to the population on condition of collaboration and an acceptance of certain rules.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Smoking-Gun-Kante: Die Passage belegt den Wechsel von der Mobilisierung von Unterstützern zur Ausübung lokaler politischer Autorität und sozialer Kontrolle durch Schutzversprechen und Regeln, also Governance-Substitution und nicht bloß Kampfhandlungen. Die konkrete Datierung des Mechanismus wird nicht explizit genannt; die Phase folgt dem Kontext der 2017/2018 datierten Ereignisse und der bis 2020 dokumentierten ISGS-Präsenz.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0027",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "An example of this is the well-documented attack by ISGS fighters on a Nigerien military convoy accompanied by US Special Forces on 4 October 2017 near Tongo Tongo, which was allegedly organised with the help of villagers. It highlights the local perception of the legitimacy of these protection arrangements in the absence of state security guarantees.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Explizit datiertes Beispiel lokaler Kooperation mit ISGS-Schutzarrangements; die Beteiligung der Dorfbewohner wird als „allegedly“ gekennzeichnet.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0028",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The alliance was interpreted among the Peul as an expression of an internationally supported strategy of “ethnic cleansing” and led to another series of attacks. Meanwhile, military counter-offensives repeatedly claimed numerous civilian victims.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Passage belegt eine Serie von Angriffen im Kontext der Zusammenarbeit mit malischen Tuareg-Milizen 2017/2018; ein direkter kausaler Zusammenhang zwischen einer konkreten Governance-Substitution (Schutz/Schlichtung/Zakat) und der Gewaltkonkurrenz wird nicht ausdrücklich hergestellt, daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0029",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Only with the support of Peul militiamen who had returned from Mali was it possible to repel the raid. In a subsequent series of retaliatory attacks against Nigerien security forces and prisons, the relationship between al-Sahrawi and the Nigerien Peul militiamen solidified.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Ereigniszeitraum (Februar 2014) wird der Phase 2012-2016 zugeordnet; die Rückkehr der Milizen aus Mali belegt einen konkreten exogenen Transfer, die Festigung der Beziehung zu al-Sahrawi eine lokale Kooperation, aber keine explizite Elitenspaltung.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0030",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In particular, the collaboration of France and Niger with the Malian Tuareg militias MSA and GATIA in 2017 and 2018 exacerbated social tensions in northern Tillabéri and fuelled the radicalisation and recruitment of Peul into the ranks of jihadist groups.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Explizit datierter Beleg für einen Spillover aus Mali (Kooperation mit malischen Tuareg-Milizen) mit anschließender Radikalisierung und Rekrutierung; eine Elitenspaltung wird nicht ausdrücklich benannt, daher Hoop.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0031",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "For example, since 2018 – the year the gang members expelled by the ‘Korogo’ returned from Mali –, the presence of jihadists in the Torodi gold mines has been documented. Similar to neighbouring Burkina Faso, the JNIM-affiliated groups not only generated lucrative income from the gold mines but they also took advantage of the anarchic and conflict-laden organisation of the mines to gain acceptance and legitimacy among workers and traders as new protective power.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Explizit datierter Bezug zur Rückkehr von Bandenmitgliedern aus Mali seit 2018 und zur Etablierung von JNIM als Schutzmacht in den Goldminen; die Passage belegt einen exogenen Zufluss und Governance-Substitution, aber keine explizite Elitenkooptation oder Spaltung, daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0032",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Although the active members are said to be mainly Djalgodji-Peul from South Tillabéri, identity politics were initially not the focus of JNIM’s mobilisation strategy. Rather, JNIM succeeded in establishing itself as a guardian of order in the informal and illegal economies in South Tillabéri, which are characterised by competition and conflict, through the “jihadisation of bandits”.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": "JNIM etabliert sich als Ordnungshüter in konfliktbehafteten informellen Ökonomien; die Passage belegt Governance-Substitution in einem konkurrierenden Umfeld, aber keinen expliziten kausalen Übergang zu territorialer Gewaltkonkurrenz, daher Hoop.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0033",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The actions of the small, decentralised units were initially described as more subtle than those of ISGS. Instead of attracting attention through spectacular attacks, JNIM succeeded in establishing itself in some areas as a legitimate alternative to the Nigerien state not only through intimidation, but also through persuasion and financial and material incentives at the local level. In addition to the propagation of religiously based values and rules, tax collection and Sharia-based jurisprudence also played a central role in the rise of JNIM.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Expliziter Beleg für Governance-Substitution durch Steuereinnahme, Scharia-Regeln und materielle Anreize; die zeitliche Zuordnung zur Phase 2017-2020 folgt dem Kontext der seit 2018 dokumentierten Präsenz, ein direkter Kausalzusammenhang zur Gewaltkonkurrenz wird nicht hergestellt, daher Hoop.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0034",
+      "case_unit": "Tillaberi",
+      "phase": "Nachzeitraum_ab_2021",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The informally operated Tamou gold mine, located in the W National Park, became as recently as October 2022 the target of a controversial anti-terrorist operation by the Nigerien army, in which according to official figures 11 civilians lost their lives.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Das Ereignis vom Oktober 2022 fällt in die Nachzeitraum-Phase; die Passage belegt eine staatliche Militäroperation in einem zuvor unter jihadistischer Kontrolle stehenden Bergwerk, aber keinen expliziten kausalen Mechanismus von Governance-Substitution zu Gewaltkonkurrenz, daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0035",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "JNIM, loyal to al-Qaida, also succeeded in recruiting members and mobilising support through promises of protection, thus gaining legitimacy among the population as an alternative force of order.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": "JNIM-Gewaltkonkurrenz wird über den Aufbau einer Schutz- und Ordnungsalternative belegt; der Text beschreibt keine eigenständige territoriale Expansion oder bewaffnete Übernahme als Folge dieser Substitution.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0036",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Similar to neighbouring Burkina Faso, the JNIM-affiliated groups not only generated lucrative income from the gold mines but they also took advantage of the anarchic and conflict-laden organisation of the mines to gain acceptance and legitimacy among workers and traders as new protective power.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Etablierung als Schutzmacht in den Goldminen belegt Governance-Substitution; ein direkter kausaler Nachweis der daraus folgenden territorialen Gewaltkonkurrenz wird nicht erbracht.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0037",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In addition to the propagation of religiously based values and rules, tax collection and Sharia-based jurisprudence also played a central role in the rise of JNIM.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Steuererhebung und Scharia-Rechtsprechung sind Governance-Substitution im erlaubten Sinn; der Text formuliert keinen direkten kausalen Übergang zu territorialer Gewaltkonkurrenz.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0038",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Some parts of the population in South Tillabéri accepted the new authority of JNIM due to an increased sense of security. Since the presence of JNIM, not only has the number of violent criminal offences decreased in the perception of some residents, but so too has the extent of state controls, which residents often interpreted as mere harassment.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 10",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Akzeptanz der JNIM-Autorität und die wahrgenommene Reduktion gewalttätiger Straftaten belegen eine funktionale Ordnungs- und Schutzsubstitution; ein direkter Nachweis anschließender territorialer Gewaltkonkurrenz fehlt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0039",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "ISGS and JNIM not only offered protection and firepower to the different actors, but both groups were also able to build on the population’s violent revolt against political and social elites to legitimise their authority. Particularly in the area of conflict regulation and the administration of justice, the practices of the jihadist organisations often corresponded more to the needs of rural populations than state or traditional mechanisms.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 11",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Text belegt, dass sich dschihadistische Gruppen auf die Gewalt gegen politische und soziale Eliten stützen konnten, um ihre Autorität zu legitimieren, und dabei Schutz, Konfliktregelung und Rechtsprechung übernahmen. Die Richtung der Kante wird dennoch als Elitenkooptation/Spaltung -> Governance-Substitution codiert, da die Elitenkonfrontation als Voraussetzung für den Aufbau paralleler Schutz- und Justizstrukturen beschrieben wird.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0040",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Of particular importance was their approach to land disputes, gang crime and organised cattle theft. The jurisdiction of Sharia-based mobile courts was perceived to be impartial and prompt, unlike the state-led judiciary. While local land rights commissions often took years to process a dispute, the establishment of timely, informal decisions and the direct execution of punishments by JNIM and ISGS was welcomed by parts of the population.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 11",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Konkreter Beleg für Schlichtung und Rechtsprechung als nicht-gewalttätige Governance-Substitution. Die Verbindung zur Elitenkooptation/Spaltung wird durch die unmittelbar vorausgehende Beschreibung der Gewalt gegen politische und soziale Eliten hergestellt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0041",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "For example, since 2018 – the year the gang members expelled by the ‘Korogo’ returned from Mali –, the presence of jihadists in the Torodi gold mines has been documented.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Rückkehr aus Mali im Jahr 2018 und die danach dokumentierte Präsenz dschihadistischer Gruppen in den Torodi-Goldminen belegen einen räumlich-zeitlichen Spillover-Kontext. Der Text belegt jedoch nicht eindeutig, dass dieser Spillover eine konkrete Spaltung oder Kooptation von Eliten verursachte; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0042",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The protest rhetoric of the Malian JNIM leader Amadou Koufa, which was directed not only against political but also traditional and religious elites, also found favour among marginalised Peul in Niger. While Koufa on the one hand denied his jihadist movement an ethnic orientation and his social critique still included the Peul elite in 2017, he pursued a decidedly ethnic-based mobilisation strategy from 2018 onwards. In a video released in November 2018, he called for a Peul uprising in Mali’s neighbouring countries as well, to prevent an ethnic extermination campaign allegedly supported by France.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 10",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Aufruf des malischen JNIM-Chefs für einen Aufstand in den Nachbarstaaten belegt einen exogenen, über Mali vermittelten Mobilisationsimpuls. Ein direkter Nachweis der daraus folgenden Elitenkooptation oder -spaltung in Niger wird nicht erbracht; daher Hoop.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0043",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Especially in the area around Makalondi, younger Peul and Gourmantché have become increasingly radicalised over the last decade due to the influence of external preachers and charitable organisations from the Gulf States, thus fuelling interreligious and intergenerational tensions.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, S. 11",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Der Einfluss externer Prediger und charitativer Organisationen aus den Golfstaaten belegt einen exogenen Radikalisierungskanal. Der Text nennt keine konkrete Elitenkooptation oder -spaltung als Folge; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0044",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "ISGS and JNIM not only offered protection and firepower to the different actors, but both groups were also able to build on the population’s violent revolt against political and social elites to legitimise their authority. Particularly in the area of conflict regulation and the administration of justice, the practices of the jihadist organisations often corresponded more to the needs of rural populations than state or traditional mechanisms.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseiten 11-12",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Passage verbindet den Aufstand gegen politische und soziale Eliten mit der Legitimation jihadistischer Autorität und beschreibt anschliessend deren Schutz- und Schlichtungsfunktionen. Der genaue Zeitraum der geschilderten Vorgänge wird nicht explizit datiert; die Zuordnung zur Phase 2017-2020 stützt sich auf die Darstellung der Etablierung von ISGS und JNIM als Schutz- und Ordnungsinstanzen in der im Auszug behandelten jüngeren Entwicklung Tillabéris.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0045",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Despite the different local roots and approaches of the two groups, both ISGS and JNIM were able to successfully establish themselves as a force for protection and order in a social environment that was increasingly marked by violence; and ultimately by enabling the social revolt of marginalised groups. Military counter-terrorism operations and the armed resistance of local self-defence groups could not stop these dynamics, but rather contributed to the escalation of interethnic conflicts and further radicalisation.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 12",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Die Passage belegt eine etablierte Schutz- und Ordnungsrolle der jihadistischen Gruppen sowie eine anschliessende Eskalation interethnischer Konflikte. Der genaue Zeitraum wird nicht explizit datiert; die Zuordnung zur Phase 2017-2020 folgt der Darstellung der jüngeren Etablierung und Eskalation in Tillabéri.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0001",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "when considering the data provided by ACLED it must be taken into account how the increase in violence against civilians is also related to the expansion of the group's activities outside Mali (more specifically in Burkina Faso and Niger) and consequently such increase can be related to the ones outside the focus of this research.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, S. 1105",
+      "source_id": "POLL21",
+      "ambiguity_note": "Der Beleg ordnet den Anstieg der Gewalt gegen Zivilisten seit 2019 teilweise der Ausweitung der Aktivitäten JNIMs nach Burkina Faso und Niger zu. Er belegt damit einen räumlichen Spillover-Kontext, aber keine konkrete Kausalwirkung auf Elitenspaltung oder Governance-Substitution in Tillaberi oder Diffa.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0002",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "ambivalent_oder_gegenbeleg",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In analysing the geographical location of the attacks JNIM's logic of violence is coincident with the one of the drug cartels observed by Lessing: it is aimed at threatening law enforcement in order to restrain the application of the rule of law in some specific areas also to protect its financial revenues linked to criminal activities.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, S. 1105",
+      "source_id": "POLL21",
+      "ambiguity_note": "Der Text beschreibt eine gewaltbasierte Einschränkung der Rechtsdurchsetzung in Gebieten mit kriminellen Finanzrevieren. Dies ist ein Hoop für Governance-Substitution, aber der Ausdruck 'restrain the application of the rule of law' bezeichnet keine explizite Substitution durch Schutz, Schlichtung oder Zakat-Abgaben. Die Richtung ist daher nicht eindeutig als Stützung von H1 zu werten.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0003",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "ambivalent_oder_gegenbeleg",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "This case shows how JNIM's credibility to harm law enforcement and pro-government militias was so high as to induce some of them to avoid implementing the rule of law or to tackle the organisation.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, S. 1104",
+      "source_id": "POLL21",
+      "ambiguity_note": "Der August-2017-Fall in Nibkit bei Timbuktu belegt, dass Drohungen gegen Sicherheitskräfte und regierungsnahe Milizen deren Durchsetzung des Rechts behinderten. Nibkit/Timbuktu ist keine der Ziel-Untersuchungseinheiten; daher Einordnung als Kontext. Keine explizite Substitution durch Schutz, Schlichtung oder Zakat-Abgaben belegt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0004",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "ambivalent_oder_gegenbeleg",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "there are also other elements which suggest that JNIM might be in the middle of a shift from violent corruption to violent lobbying, such as a more pragmatic approach by the group in pursuing peace talks with communities as demonstrated by the negotiations held with local militias, and occasionally law enforcement and the military, in the Farabougu village and in the Mopti region.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, S. 1106",
+      "source_id": "POLL21",
+      "ambiguity_note": "Die Verhandlungen mit lokalen Milizen, teils Sicherheitskräften und Militär in Farabougu und Mopti belegen Schlichtungsaktivitäten im Kontext der Gewaltkonkurrenz. Der Text formuliert jedoch nur als Möglichkeit, dass JNIM eine pragmatische Haltung einnimmt, und beschreibt keinen klaren kausal belegten Übergang von Governance-Substitution zu territorialer Gewaltkonkurrenz. Mopti ist zudem keine Ziel-Untersuchungseinheit.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0001",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Examples of rent-seeking include land-use conflicts not being resolved, because local officials and judges have received payments from both parties to support their claims, leading to a lack of adjudication, as well as the practices of the Forest Service of, for instance, randomly fining women collecting fuelwood and herders grazing livestock. The result of this growing anti-government sentiment is that many young men, and in particular Fulani pastoralists, have joined various armed groups labelled ‘jihadist’ in the Mopti region.",
+      "source_citation": "Benjaminsen & Ba 2019, S. 3",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text verbindet selektive, rentenmotivierte Allokation und diskriminierende Durchsetzung durch lokale Beamte/Richter mit wachsender Anti-Regierungs-Stimmung und der Rekrutierung von Fulani-Pastoralisten in bewaffnete jihadistische Gruppen. Der konkrete Ereigniszeitraum der geschilderten Konflikte wird nicht explizit datiert; die Zuordnung zur Phase 2012-2016 stützt sich auf den Kontext des seit 2015 erfolgenden jihadistischen Vordringens im Mopti-Gebiet.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0002",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In answering these questions, first, we argue that the rural peasantry, and especially pastoralists, tend to support the jihadist groups, because of an anti-state, anti-elite and pro-pastoral jihadist discourse, because people have become increasingly fatigued by and disgruntled with a predatory and corrupt state, which extracts rent from the rural peasantry, and because the development model imposed by the state has not responded to pastoral priorities.",
+      "source_citation": "Benjaminsen & Ba 2019, S. 3",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Ermüdung und Enttäuschung über einen als prädatorisch und korrupt wahrgenommenen Staat sowie ein anti-elitischer jihadistischer Diskurs werden als Ursachen der Unterstützung und damit der Rekrutierung von Pastoralisten in bewaffnete Gruppen beschrieben. Eine konkrete Elitenkooptation oder Elitenspaltung wird jedoch nicht belegt; die Kante wird daher konservativ als Hoop erfasst.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0003",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "While state officials started to withdraw from the region in 2012 for security reasons, jihadist groups have since 2015 gradually been replacing the state and expanding their authority and influence in the area.",
+      "source_citation": "Benjaminsen & Ba 2019, S. 2",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text belegt eine schrittweise Ablösung staatlicher Autorität durch jihadistische Gruppen im ländlichen Mopti-Gebiet ab 2015. Dies ist ein Beleg für Governance-Substitution im weiteren Sinne; die projektseitige Einschränkung auf Schutz, Schlichtung oder Zakat-Abgaben ist im vorliegenden Auszug nicht ausdrücklich erfüllt, da keine konkrete dieser Funktionen genannt wird. Die Kante wird daher nur mit eingeschränkter Belegkraft und entsprechendem Hinweis kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0004",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In addition, jihadist violence has since 2015 spread from the north to the Mopti region, where most of the rural areas are controlled by various armed groups.",
+      "source_citation": "Benjaminsen & Ba 2019, S. 2",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die Ausbreitung jihadistischer Gewalt ab 2015 in den Mopti und die Kontrolle der ländlichen Gebiete durch bewaffnete Gruppen belegen eine territoriale Gewaltkonkurrenz. Eine explizite kausale Abfolge von Governance-Substitution zu dieser Gewaltkonkurrenz wird im Auszug jedoch nicht formuliert; die Kante wird daher konservativ als Hoop erfasst.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0005",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Examples of rent-seeking include land-use conflicts not being resolved, because local officials and judges have received payments from both parties to support their claims, leading to a lack of adjudication, as well as the practices of the Forest Service of, for instance, randomly fining women collecting fuelwood and herders grazing livestock. The result of this growing anti-government sentiment is that many young men, and in particular Fulani pastoralists, have joined various armed groups labelled ‘jihadist’ in the Mopti region.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, S. 3",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text verbindet selektive, rentenmotivierte Allokation/Verwaltung (Bestechung von Beamten und Richtern, willkürliche Bußgelder) mit wachsendem Anti-Regierungs-Sentiment und der Rekrutierung in bewaffnete jihadistische Gruppen. Die Kante 1->2 ist als Hoop kodiert; die Zuordnung zur Phase 2012-2016 stützt sich auf den Kontext des jihadistischen Vordringens und der Feldphase ab 2015.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0006",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In this paper, in order to help fill in the picture and to further explore local grievances, we suggest shifting attention from primarily studying links between global and national political, economic and religious dynamics, to the political ecology of land and natural resources governance, with a focus on the Mopti region in central Mali. In this particular context, such an approach implies studying peasant rationalities in relation to the politics of natural resource access as well as how shifting authority and power relations impact on this access. Hence, the questions we address in this paper are how local populations relate to the installation of jihadist groups in the region, why so many pastoralists in particular join these groups, and what the impact of this new authority may be for the many land-use conflicts in the region. In answering these questions, first, we argue that the rural peasantry, and especially pastoralists, tend to support the jihadist groups, because of an anti-state, anti-elite and pro-pastoral jihadist discourse, because people have become increasingly fatigued by and disgruntled with a predatory and corrupt state, which extracts rent from the rural peasantry, and because the development model imposed by the state has not responded to pastoral priorities.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, S. 3",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Das Argument verbindet anti-elite-, anti-staatliche Diskurse und die Unterstützung jihadistischer Gruppen durch ländliche Bevölkerungen und Pastoralisten. Eine konkrete Elitenkooptation oder Elitenspaltung wird im Auszug jedoch nicht explizit belegt; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0007",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Second, by investigating the local consequences of increased jihadist authority for the management of land and natural resources, we focus on two case studies of land-use conflicts. While there are many land-use conflicts to choose from, we selected these two because one is inside the delta and the other outside. In addition, the former is an old conflict that one of us has previously studied (Ba 1996), while the latter has recently emerged with the jihadist invasion. In both cases, we see an escalation of the tension between the conflicting parties, although in the first case there is a temporary settlement, while people from both sides have joined armed groups to receive military training. We also see that a main driving factor behind the land-use conflicts is the power vacuum left behind after state withdrawal, first in the transition to democracy in the early 1990s and more recently with the jihadist expansion. The cases also clearly demonstrate the links between land-use conflicts and armed groups, and that alliances and conflicts are structured by material interests with deep historical roots in controlling land and resources, rather than by a radical Islamist agenda.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, S. 3-4",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Auszug belegt eine durch jihadistische Expansion verursachte Governance-Verschiebung bei Land- und Ressourcenkonflikten (Staatsrückzug, Machtvakuum, von jihadistischer Autorität geprägte Konfliktbehandlung) sowie eine vorläufige Beilegung eines Konflikts. Die Kante 3->4 ist Smoking-Gun-Kante; die Regelprüfung governance_not_violence ist erfüllt, da die Governance-Substitution in der Konflikt- und Ressourcenverwaltung und nicht in Kampfhandlungen besteht. Die konkrete Elitenkooptation bleibt im Auszug unspezifisch.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0008",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In both cases, we see an escalation of the tension between the conflicting parties, although in the first case there is a temporary settlement, while people from both sides have joined armed groups to receive military training. We also see that a main driving factor behind the land-use conflicts is the power vacuum left behind after state withdrawal, first in the transition to democracy in the early 1990s and more recently with the jihadist expansion. The cases also clearly demonstrate the links between land-use conflicts and armed groups, and that alliances and conflicts are structured by material interests with deep historical roots in controlling land and resources, rather than by a radical Islamist agenda.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, S. 4",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Auszug belegt eine Eskalation von Landnutzungskonflikten und die Rekrutierung beider Konfliktparteien in bewaffnete Gruppen im Kontext von Machtvakuum und jihadistischer Expansion. Die Governance-Substitution wird dabei als Kontext der Konfliktstrukturierung (nicht als Kampfhandlung) kodiert; die Richtung der Kausalität zwischen Governance-Verschiebung und Gewaltkonkurrenz bleibt teilweise ambivalent, daher konservativ als Hoop eingestuft.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0009",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Jihadist presence in Mali began as a spillover from the civilian war in Algeria that had started in 1991 after the Islamists had won the first round in democratic elections and a military coup had stopped a second round. This led to the emergence of Islamist guerrillas",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, S. 5",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Auszug belegt einen exogenen Spillover des islamistischen Aufstandes aus Algerien (ab 1991) nach Mali. Eine konkrete Elitenkooptation oder Elitenspaltung wird im Auszug nicht belegt; daher konservativ als Hoop kodiert. Da der Auszug den weiteren Verlauf des Spillovers nicht empirisch entfaltet, ist die Zuordnung zu H2_Exogener_Spillover -> 3_Elitenkooptation_Spaltung nur schwach belegt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0010",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Jihadist presence in Mali began as a spillover from the civilian war in Algeria that had started in 1991 after the Islamists had won the first round in democratic elections and a military coup had stopped a second round. This led to the emergence of Islamist guerrillas, which the military government took almost a decade to destroy – or to convince to give in through a general amnesty. However, the salafist organisation Groupe salafiste pour la prédication et le combat (GSPC) did not surrender, and in 2003 it extended its presence to northern Mali.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseiten 5-6",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text belegt den externen Ursprung des dschihadistischen Engagements in Mali (Algerien) und dessen Ausweitung nach Nordmali. Eine konkrete Kausalbeziehung zu Elitenkooptation oder Elitenspaltung wird jedoch nicht explizit formuliert; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0011",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Simultaneously, following North Atlantic Treaty Organization's bombing of Libya and the killing of Gadaffi in October 2011, between 1000 and 4000 Tuareg soldiers in the Libyan army returned heavily armed to Mali (Keenan 2013). This sparked a new Tuareg rebellion that soon managed to occupy the northern towns of Kidal, Gao and Timbuktu. With a lack of resources and low morale, the Malian army soon fled back to Bamako and instead committed a short-lived coup led by Captain Sanogo on 21 March 2012 (Giraud 2013).",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 6",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text belegt einen externen Spillover aus Libyen (Rückkehr bewaffneter Tuareg-Soldaten) und die dadurch ausgelöste Rebellion mit territorialer Besetzung. Die Zuordnung erfolgt zu Andere_Region_Kontext, da Nordmali bzw. die genannten Orte nicht den Ziel-Einheiten Zentralmali, Tillaberi oder Diffa entsprechen. Die Kausalität zwischen Spillover und Gewaltkonkurrenz ist explizit ('This sparked a new Tuareg rebellion'), die Abgrenzung zu Governance-Substitution ist jedoch nicht eindeutig, daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0012",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "With the marginalisation of the MNLA and a retirement to its stronghold in Kidal, the rebel troops moving south in January 2013 consisted of fighters from AQIM, Ansar Dine and MUJAO. This led the Malian President to call Paris for help, and on 11 January, 4000 French troops and 1500 vehicles stationed in Chad were dispatched to Mali (Hanne 2014).",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 6",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Auszug beschreibt die Ausweitung der Rebellenkämpfe nach Süden ab Januar 2013 und die daraus folgende internationale militärische Intervention. Ein expliziter kausaler Zusammenhang zwischen einem externen Spillover und dieser Gewaltkonkurrenz wird im zitierten Abschnitt nicht hergestellt; die Kante wird daher konservativ als Hoop kodiert. Die Orte liegen außerhalb der Ziel-Einheiten, daher Einordnung als Andere_Region_Kontext.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0013",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "However, beginning in 2015, jihadist groups have moved back into the Mopti region, this time not through a large-scale collective invasion, but by a piecemeal infiltration of smaller armed groups. These groups tend to stay 'in the bush' and occasionally visit villages to give their orders or to assassinate people they see as collaborators with the government or the army.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 7",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text belegt die Rückkehr dschihadistischer Gruppen in die Mopti-Region ab 2015 und die Etablierung lokaler Präsenz durch kleine bewaffnete Einheiten. Ein expliziter Bezug zu einem externen Spillover wird im zitierten Abschnitt nicht formuliert; daher konservativ als Hoop kodiert. Mopti entspricht keiner der Ziel-Einheiten, daher Andere_Region_Kontext.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0014",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "These processes are associated with a general marginalisation of pastoralists in Mali, which was one of the key causes of the Tuareg rebellion in the 1990s.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseiten 7-9",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text beschreibt selektive Allokation (Entwicklungspolitik zugunsten Agrarexpansion zulasten von Weideflächen und Viehkorridoren) und daraus resultierende Marginalisierung pastoraler Bevölkerungsgruppen als strukturelle Ursache von Landkonflikten und Legitimitätsverlust. Die Kante 1->2 ist als Hoop kodiert; der konkrete Wirkungszusammenhang zur Legitimitätserosion wird nur indirekt über die Beschreibung der Marginalisierung hergestellt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0015",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Second, after military dictatorship was overthrown in 1991 and multiparty democracy established from 1992, including a decentralisation reform, a temporary withdrawal of the state led to a political vacuum that spurred many actors to follow opportunistic strategies in order to secure access to land and resources.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseiten 7-9",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Rückzug des Staates nach 1991 erzeugte ein politisches Vakuum und opportunistische Strategien zur Sicherung von Land- und Ressourcenzugang. Dies wird als struktureller Faktor hinter Landkonflikten im Mopti-Delta benannt; der Bezug zu Legitimitätserosion ist nur indirekt über die Konfliktlösung und die anschließende Gewalteskalation belegt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0016",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Third, corruption and rent-seeking among government officials tended to hinder the resolution of conflicts, because as long as the conflicts were ongoing, the parties continued to use bribes to keep the government on their side.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseiten 7-9",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Korruption und Rent-Seeking der Beamen behinderten die Konfliktlösung und trugen zur anhaltenden Eskalation der Landkonflikte vor 2012 bei. Der Legitimitätsbezug ergibt sich aus der Verbindung zu jowros, die als korrupt angesehen werden und unter vielen Fulani zunehmend unpopulär wurden.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0017",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Our interviewees told us in December 2016 that there is no village in the delta without jihadists and that they are also partly funded by villagers who secretly pay 'une dime' (a tithe) to the jihadists.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 9",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die Dschihadisten-Gruppen im Mopti-Delta wurden von Dorfbewwohnern finanziert, unter anderem durch eine geheime Zehnteabgabe (Zakat/Tithe). Dies belegt Governance-Substitution durch eine nicht-staatliche Akteursgruppe über eine explizite Abgabe und stützt die Smoking-Gun-Kante 3->4. Die Elitenkooptation bzw. -spaltung selbst wird im Auszug nicht explizit als Ursache benannt; die Zuordnung zur Kante 3->4 folgt aus der Ersetzung staatlicher/local governance durch die Dschihadisten.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0018",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "During 2015-2017, more than 30 community leaders in the Mopti region were assassinated by armed men arriving in villages on motorbikes. This has quickly become one of the signature actions of jihadist groups in the region, giving a clear message to local leaders not to cooperate with the army or the state administration. Armed men on motorbikes also arrive in villages at irregular intervals to read statements and give orders before quickly disappearing.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 9",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die Dschihadisten-Gruppen übten in Dörfern des Mopti-Deltas faktische Autorität aus (Befehle, Mitteilungen, Finanzierung durch Abgaben) und gingen gleichzeitig gegen lokale Führungspersonen vor, die mit dem Staat kooperierten. Der Text belegt die parallele Präsenz von Governance-Substitution und gezielter Gewalt gegen lokale Eliten; eine explizite kausale Formulierung der Gewaltkonkurrenz als Folge der Governance-Substitution fehlt, daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0019",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "These agents are widely seen as displaying predatory behaviour through taxing or imprisoning, for instance, random women wood collectors or herders who are accused of causing desertification.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseiten 10-11",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text beschreibt selektive, wucherische Ressourcenextraktion durch staatliche Forstbeamte und deren daraus folgende Verachtung unter der ländlichen Bevölkerung im Delta Zentralmalis. Der konkrete Wirkungszusammenhang zur Legitimitätserosion wird über die fortdauernde Präsenz der Forstpolizei und die Verankerung der Feindseligkeit in der lokalen Bevölkerung hergestellt; ein direkter kausaler Satz zur Legitimität liegt jedoch nicht vor.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0020",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The predatory practices of the Forest Service resulting from this powerful position led it to be placed at the top of rural people's hate list throughout Mali. During 2012–2016, at least 10 state foresters were reported to have been killed by jihadists or local people in the Mopti region.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 11",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die Verknüpfung von selektiver Allokation (Wucher, informelle Gebühren, bewaffnete Forstpolizei) zu Legitimitätserosion wird durch die explizite Platzierung des Forstdienstes auf dem Hass-Liste der ländlichen Bevölkerung gestützt. Die Tötungen sind Kontext für die daraus entstehende Gewaltbereitschaft, nicht eigenständig als Governance-Substitution codiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0021",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In other speeches, Koufa has accused religious and traditional elites of collusion with corrupt government authorities. While he is critical of the jowros' collusion with corrupt state officials, he does not question their right to manage pastures. But he does not allow the jowros to cooperate with the state or to collect any fees from pastoralists.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 11",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text belegt die öffentliche Spaltung zwischen religiösen/traditionellen Eliten (jowros) und dem Staat sowie die Ablehnung der Elitenrolle durch Koufa. Die Zuordnung zur Phase 2012-2016 stützt sich auf die zeitliche Rahmung des Abschnitts und die im Dokument beschriebene Radikalisierung Koufas in dieser Periode; ein explizites Datum für die zitierten Reden ist nicht angegeben.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0022",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In 2016, this important annual event was controlled by jihadist groups and not by the state.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 11",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die jährliche Einführung von Vieh in das Delta (Gestock) wurde 2016 von Dschihadisten und nicht vom Staat kontrolliert. Dies belegt die Übernahme einer regulären, allokativ bedeutsamen Governance-Funktion durch nicht-staatliche Akteure und ist damit ein trennscharfer Beleg für Governance-Substitution (keine reine Kampfhandlung).",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0023",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Our interviewees told us in December 2016 that there is no village in the delta without jihadists and that they are also partly funded by villagers who secretly pay 'une dime' (a tithe) to the jihadists.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 9",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die dschihadistische Präsenz in sämtlichen Dörfern des Deltas und die heimlich gezahlte Abgabe ('une dime') zeigen eine reale, territorial verankerte Governance- und Ressourcenabschöpfungsfunktion der Dschihadisten. Der Text verbindet dies mit der Eskalation und Ausbreitung des Konflikts, ohne jedoch eine explizite kausale Formulierung zwischen Substitution und Gewaltkonkurrenz zu liefern; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0024",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The predatory practices of the Forest Service resulting from this powerful position led it to be placed at the top of rural people’s hate list throughout Mali. During 2012–2016, at least 10 state foresters were reported to have been killed by jihadists or local people in the Mopti region.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, S. 11",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text beschreibt selektive, räuberische Ressourcenallokation durch den.Forest Service und eine daraus resultierende Ablehnung/Feindseligkeit der ländlichen Bevölkerung; der konkrete Wirkungszusammenhang zur Legitimitätserosion wird nur indirekt über die Hassliste und die gewaltsamen Reaktionen nahegelegt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0025",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In other speeches, Koufa has accused religious and traditional elites of collusion with corrupt government authorities. While he is critical of the jowros’ collusion with corrupt state officials, he does not question their right to manage pastures. But he does not allow the jowros to cooperate with the state or to collect any fees from pastoralists.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, S. 11",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die Rede Koufas entlarvt die Kollusion von religiösen und traditionellen Eliten mit korrupten staatlichen Autoritäten und grenzt die traditionellen Eliten (jowros) politisch ab; ein direkter Kausalzusammenhang von staatlicher Legitimitätserosion zur Elitenspaltung wird nur implizit nahegelegt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0026",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In November 2016, however, the state representatives and politicians were absent, and the jowros were told in advance by the jihadists not to collect any fees. In this way, the jihadists managed to play on anti-government and anti-elite feelings among the pastoralists and to gain more sympathisers.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, S. 12",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die Dschihadisten verdrängen staatliche Vertreter und die traditionellen Eliten (jowros) bei der Verwaltung der Weidezugänge und der Gebührenerhebung (Zakat-/Gebührenersatz durch nichtstaatliche Akteure); dies ist Governance-Substitution und keine reine Kampfhandlung.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0027",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The practical implication of this was that in 2016, only livestock from Soosoobé were allowed to enter the litigant pasture. We were told by interviewees from the two communities that as long as there is no state intervention in the conflict, it will continue like this. So, while the colonial government and the administration of the Malian state gave priority to the old Fulani elite, the jihadists have in practice changed access to the pasture in favour of a larger group of non-elite pastoralists.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, S. 13",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die nichtstaatliche Weideverwaltung durch Dschihadisten verändert den Zugang zur umstrittenen Weide und verschiebt die Ressourcenverteilung zugunsten der Nicht-Eliten; der Text beschreibt damit eine Governance-Substitution mit anschließender territorialer Konfliktdynamik, ohne einen expliziten Kausalsatz zur Gewaltkonkurrenz zu formulieren.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0028",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "According to our informants, people from both Salsalbé and Soosoobé have since 2015 joined the jihadists in order to receive military training and be prepared for future clashes",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, S. 13",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Beide verfeindeten Gruppen schließen sich seit 2015 den Dschihadisten an, um sich auf künftige Auseinandersetzungen vorzubereiten; dies belegt die Rekrutierung im Kontext der durch die nichtstaatliche Weideverwaltung verschärften Ressourcenkonkurrenz.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0029",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "His refusal to assist the people in Sari was largely seen as a betrayal of common Fulani, not only in Sari, but also in Seno in general. This act further reinforced a cleavage between Fulani elites and the rest of the Fulani population, and it pushed many Fulani pastoralists into the camps of jihadist organisations such as MUJAO and Koufa’s group (FLM).",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseiten 14-15",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text belegt die Legitimitätserosion durch die als Verrat wahrgenommene Weigerung des Elitenangehörigen und die daraus folgende Spaltung zwischen Fulani-Eliten und der übrigen Fulani-Bevölkerung. Die anschließende Kooptation durch Dschihadistenorganisationen stützt H1.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0030",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "This led MUJAO and later FLM in 2016 to attack the Fulani elite in Boni. The conflict continues currently between the Dogon associated with and supported by the army and the Fulani pastoralists who have joined MUJAO and FLM in large numbers.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 15",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die dschihadistischen Organisationen übernahmen nach der Elitenspaltung die Rolle als alternative Schutz- und Ordnungsinstanz gegenüber den vom Staat unterstützten Dogon. Die Passage enthält zugleich Kampfhandlungen, der Governance-Bezug wird jedoch durch die alternative Unterstützung und den Schutz der pastoralen Fulani-Gruppen getragen.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0031",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The occupiers (MNLA and MUJAO) have delivered us from this new form of slavery and they (the elites) want the weapons to be abandoned for good. … We do not agree! The crisis of 2012 has awakened us, we nomadic pastoralists. After the re-conquest, the army committed crimes on nomadic pastoralists and extorted from us a lot of money. That is why many of us are in the bush with weapons in the process of sensitizing the nomads to stay engaged and vigilant. As long as the army continues to arrest our parents, to abuse them and to transfer them to the prisons in Bamako, we too will continue our struggle.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 15",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Das Zitat beschreibt die dschihadistische Organisation als Schutz- und Befreiungsinstanz sowie die daraus folgende bewaffnete Konfrontation mit der staatlich gestützten Ordnung. Die Governance-Substitution wird durch die Schutzfunktion und die alternative Ordnungsperspektive getragen, nicht allein durch die Kampfhandlungen.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0032",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "We do not know the Macina Liberation Front. We are not part of it. The only feeling that animates us is that we can free ourselves from the yoke of the domination of our elites. We have long been subjected to all forms of exploitation by the administration in complicity with our elites.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 15",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Das Zitat dokumentiert die als Legitimitätsverlust erfahrene Herrschaft der Eliten in Komplizenschaft mit der Verwaltung und die daraus folgende Abwendung von den Eliten hin zu bewaffneten Alternativorganisationen. Die Passage ist ein Interviewbeleg zur Verbreitung dieser Haltung im Seno-Gebiet.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0033",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The dynamics of conflict and situations of insecurity have forced some communities in quest of protection to pledge allegiance to jihadist movements. This is particularly the case with Fulani pastoralists in northern and central Mali and in northeastern Burkina Faso.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 14",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Autor zitiert Ibrahim (2017) für den konkreten Fall zentralmalischer Fulani-Pastoralisten, die sich in Schutzsuche dschihadistischen Bewegungen anschließen. Die Passage ist ein Zitat innerhalb der empirischen Fallanalyse und daher nicht als reiner Literaturüberblick ohne eigenen Prozessbezug zu verstehen.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0034",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "in the Macina, transhumant pastoralists, not wanting to submit to the rules established by their traditional leaders (dioros) … armed themselves and decided not to pay taxes for access to bourgous (forage crops). They are considered to be jihadists. Jihad thus appears as a simple instrumental option for objectives other than the dissemination of rigorous faith.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 14",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Autor zitiert Sangare (2016) für den konkreten Fall der Macina: Pastoralisten verweigern die Regeln ihrer traditionellen Eliten und die Abgaben für den Zugang zu Weideflächen und schließen sich bewaffnet den Dschihadisten an. Die Nichtzahlung von Abgaben und die alternative Zugangsregelung belegen Governance-Substitution jenseits reiner Kampfhandlungen.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0035",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The practical implication of this was that in 2016, only livestock from Soosoobé were allowed to enter the litigant pasture. We were told by interviewees from the two communities that as long as there is no state intervention in the conflict, it will continue like this. So, while the colonial government and the administration of the Malian state gave priority to the old Fulani elite, the jihadists have in practice changed access to the pasture in favour of a larger group of non-elite pastoralists.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 13",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die Dschihadisten veränderten in der Praxis die Zugangsregelung zur umstrittenen Weide und traten damit als alternative Governance-Instanz auf. Die anschließende gewaltsame Rekrutierung von Mitgliedern beider Gemeinschaften belegt die Verbindung zur territorialen Gewaltkonkurrenz.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0036",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "According to our informants, people from both Salsalbé and Soosoobé have since 2015 joined the jihadists in order to receive military training and be prepared for future clashes between the two groups. Some of the jihadists who have arrived in the area are from Niger; others are from the northern parts of the delta around Niafunké.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseiten 13-14",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die Dschihadisten boten in der Region Schutz und militärische Ausbildung an; Mitglieder beider rivalisierender Gemeinschaften schlossen sich ihnen an, was die Gewaltkonkurrenz verschärfte. Die Herkunft einiger Dschihadisten aus Niger wird nicht als belegter exogener Spillover im Sinne von H2 gewertet, da ein konkreter Ursache-Wirkungsmechanismus des Spillovers fehlt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0037",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "After the re-conquest, the army committed crimes on nomadic pastoralists and extorted from us a lot of money. That is why many of us are in the bush with weapons in the process of sensitizing the nomads to stay engaged and vigilant. As long as the army continues to arrest our parents, to abuse them and to transfer them to the prisons in Bamako, we too will continue our struggle.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 15",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Das Interviewzitat beschreibt selektive Repression und Erpressung durch die Armee nach der Rückeroberung sowie daraus folgende Bewaffnung und Mobilisierung. Dies stützt die Hoop-Kante zwischen selektiver Allokation und Legitimitätserosion, ohne einen trennscharfen Mechanismusnachweis zu erlauben.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0038",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "So, what drives their engagement in the struggle is not liberation of Macina or being part of a larger jihadist movement. It is to end the domination by elites in collusion with the state administration, and to resist the army’s violence and human rights abuse against pastoral communities.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 15",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Die Analyse der Autoren verortet die Motivation der Pastoralisten in der Ablehnung der Elitenherrschaft und der Gewalt durch Armee und Verwaltung. Die Phase wird durch den Bezug auf die Krise seit 2012 bestimmt; die Kante 2->3 ist ein Hoop-Beleg.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0039",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "These practices of the neo-patrimonial state have over time created widespread resistance among Malian peasants, and in particular among pastoralists. In addition, pastoralists are disgruntled by development policies and programmes leading to loss of pastures and blocked livestock corridors. They feel that the state, and now also the army, is siding with farmers against their interests.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 16",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text beschreibt neopatrimoniale Praktiken, Erpressung durch lokale Amtsträger, willkürliche Strafen der Forstpolizei sowie eine Bevorzugung von Kleinbauern durch Staat und Armee als Ursachen für Unzufriedenheit und Widerstand unter Hirten. Die Kante 1->2 ist ein Hoop-Beleg; die zeitliche Verankerung im Zielzeitraum ergibt sich aus dem Bezug auf den aktuellen Konflikt nach 2012, wobei einzelne Praktiken älter sind.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "BENJ19-0040",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Hence, the entry of jihadist groups has created an opportunity for peasant or pastoral resistance to the state in Mali.",
+      "source_citation": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md, Originalseite 16",
+      "source_id": "BENJ19",
+      "ambiguity_note": "Der Text beschreibt, dass bestehende Unzufriedenheit und politische Marginalisierung den Eintritt in bewaffnete jihadistische Gruppen als Widerstandsoption eröffneten. Die Kante 2->3 ist damit als Hoop belegt; die Passage enthält keine explizite Aussage zu Elitenkooptation im engeren Sinne.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0001",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "While old clients of the regime had partially lost their legitimacy and capacity to rule and pacify local communities, state-sponsored brokers of recent fortune were mostly pursuing agendas that prioritised the protection and control of drug trafficking (Raineri and Strazzari 2022).",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, Originalseite 2437",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Der Text verbindet die patronagegestützte Neuordnung und Schwächung etablierter lokaler Klienten mit deren Legitimitätsverlust; der Kausalzusammenhang wird im Kontext der 2006-09-Rebellion und der vorangegangenen Fragmentierungsstrategie beschrieben.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0002",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "The manipulative and neopatrimonial approach pursued by the regime indirectly weakened local clients and failed to identify alternative local agents.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, Originalseite 2438",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Die Schwächung lokaler Klienten wird als indirekte Wirkung des manipulativen neopatrimonialen Vorgehens beschrieben; der Text nennt in diesem Satz den Legitimitätsverlust nicht ausdrücklich, dieser wird jedoch unmittelbar zuvor als Folge der Dynamik von Fragmentierung und politischer Desordnungung beschrieben.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0003",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The authority and political legitimacy of a new generation of power brokers were forged and sanctioned at the intersection between drug trafficking and state support, and the simultaneous contestation of former political and economic regulatory practices.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, Originalseite 2437",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Die neue, durch Drogenhandel und staatliche Unterstützung legitimierte Machtbroker-Generation contestiert etablierte politische und wirtschaftliche Regulierungspraktiken. Dies belegt Elitenkooptation und die Herausbildung konkurrierender Governance-/Regulierungsarrangements, jedoch nicht explizit die in der Whitelist verlangte Substitution durch Schutz, Schlichtung oder Zakat-Abgaben.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0004",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "While an unsettled regulatory system favoured violent competition for the rents generated by drug trafficking, the manipulative and neopatrimonial approach pursued by the regime indirectly weakened local clients and failed to identify alternative local agents.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, Originalseite 2438",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Der Text beschreibt, dass ein ungeordnetes Regulierungssystem gewaltsame Rentekonkurrenz begünstigte. Ob Schutz, Schlichtung oder Zakat-Abgaben die Governance substituierten, wird nicht ausdrücklich benannt; daher konservativ als Hoop kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0005",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "As recognised by the uN Panel of Experts on Mali (uN Security Council 2020), after 2012 Ibrahim Boubacar Keita (IBK)'s regime (2013–2020) approached the crisis in the North by trying to manipulate Northern groups and political-military coalitions, to fragment and weaken them.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, Originalseite 2438",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Für 2013-2020 wird die manipulative Fragmentierung und Schwächung nordmalianscher Gruppen und politisch-militärischer Koalitionen beschrieben. Die Phase wird anhand des beschriebenen Ereigniszeitraums 2013-2020 auf 2012-2016 festgelegt. Explizite Belege für eine Substitution durch Schutz, Schlichtung oder Zakat-Abgaben fehlen.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0006",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "As recognised by the uN Panel of Experts on Mali (uN Security Council 2020), after 2012 Ibrahim Boubacar Keita (IBK)’s regime (2013–2020) approached the crisis in the North by trying to manipulate Northern groups and political-military coalitions, to fragment and weaken them. This choice, coupled with the enduring impact of drug trafficking on economic regulation, reiterated and amplified the dysfunctions that had emerged over the two previous decades.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2438",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Der Text beschreibt eine selektive, fragmentierende Bearbeitung nordmalianischer Gruppen und politisch-militärischer Koalitionen durch das Regime 2013–2020; die daraus folgende Legitimitätserosion wird nur indirekt über die Wiederholung und Verstärkung dysfunktionaler Strukturen angedeutet. Die Zuordnung zum übergeordneten Kontext ist erforderlich, da der Beleg allgemein den Norden Mali bzw. das nationale Regime in Bamako betrifft und keiner der Zielregionen Zentralmali, Tillaberi oder Diffa zugeordnet werden kann.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0007",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The trajectory of Iyad ag Ghali demonstrates how the system of power fragmentation and patronage politics pursued by Bamako failed to project stability in the North. While an unsettled regulatory system favoured violent competition for the rents generated by drug trafficking, the manipulative and neopatrimonial approach pursued by the regime indirectly weakened local clients and failed to identify alternative local agents.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2438",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Der Beleg verweist auf die Fortführung von Machtfragmentierung und neopatrimonialer Patronagepolitik in Nordmali nach 2012; die zeitliche Verortung im Zielzeitraum ergibt sich aus dem Kontext des Regimes IBK (2013–2020) und der Beschreibung des Aufstiegs von Ansar dine/JNIM. Eine präzise Zuordnung zu Zentralmali ist nicht möglich, daher Kontext-Einheit.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0008",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The regulatory authority of former rebels, power brokers and traffickers provided stability, assured the state outreach in peripheral areas, and set up a veritable informal institution, tasked with providing some forms of governance. In sum, armed entrepreneurs had successfully transitioned into ‘governing entrepreneurs’.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2440",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Der Text beschreibt für den nördlichen Niger die Herausbildung informeller, von ehemaligen Rebellen, Machtvermittlern und Schmugglern getragener Governance-Institutionen. Da der geschilderte Prozess im Wesentlichen die 1990er Jahre bis in die frühe 2010er-Jahre reicht und keine klar datierte Fortführung in 2012–2016 oder 2017–2020 belegt, wird er als Vorzeitraum kodiert. Die Governance-Substitution ist explizit als informelle Institution mit Regierungsaufgaben beschrieben und nicht als Kampfhandlung.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0009",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The emergence of front leaders as regulatory authorities was evident in the course of the 1990–95 revolt, when they mobilised their social and financial capital, while simultaneously articulating a clear political claim, eventually obtaining formal recognition and public legitimation, expressed through the HACP and the decentralised Regional Councils.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2440",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Expliziter Beleg für den nördlichen Niger (Agadez) im Zeitraum 1990–95: Rebellenführer erlangten formale Anerkennung und öffentliche Legitimation und wurden über HACP und Regionalräte zu Regulierungs- und Governance-Autoritäten. Keine Zielregion (Tillaberi, Diffa, Zentralmali) ist direkt adressiert, daher Kontext-Einheit.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0010",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Similarly, during the negotiations to end the 2007–9 rebellion, the state decided to condone the traffickers’ profitable business – but in a different way. The state established its patronage over those activities, extracting rents, and bringing the armed power of former rebels, brokers and traffickers under its tutelage.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2440",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Beleg für den nördlichen Niger im Zeitraum 2007–09: Der Staat kooptierte ehemalige Rebellen, Machtvermittler und Schmuggler und unterstellte deren bewaffnete Macht seiner Kontrolle, wobei diese als Patronage- und Governance-Akteure fungierten. Explizite Governance-/Schlichtungsfunktion, keine reine Kampfhandlung. Wegen fehlender direkter Zuordnung zu Tillaberi oder Diffa als Kontext-Einheit kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0011",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The HACP succeeded in demobilising and reintegrating more than 3,000 former combatants in the Agadez Region into different sectors of the public administration, in an effort to break – or at least reshape – the segmented loyalties of the rebels and place them within the state’s frame.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2439",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Beleg für Agadez/Nordniger im Vorzeitraum (HACP ab 1994, Akkorde 1995–1998): Die HACP wirkte als zentraler Kanal für lokale Verankerung und Konfliktprävention und integrierte ehemalige Kämpfer in die öffentliche Verwaltung. Explizite Governance-/Schlichtungsfunktion. Agadez ist keine Zielregion, daher Kontext-Einheit.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0012",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The regulatory authority of former rebels, power brokers and traffickers provided stability, assured the state outreach in peripheral areas, and set up a veritable informal institution, tasked with providing some forms of governance. In sum, armed entrepreneurs had successfully transitioned into ‘governing entrepreneurs’.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2440",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Der Text beschreibt die informelle Regierungsrolle ehemaliger Rebellen und Machtvermittler im nördlichen Niger vor 2012; eine konkrete Zuordnung zu Tillaberi oder Diffa wird nicht vorgenommen.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0013",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "With the eclipse of Tandja’s military-styled regime, and the rise of the dialogue-friendly PNSd-Tarayya party, the arena where such arrangements could take place became party politics. Regional party sections of the Tarayya in the North were turned into sites for discussion and negotiation about the needs of Niamey’s government and those of Northern power brokers.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2440",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Die Verflechtung nördlicher Machtvermittler mit der Parteipolitik Niameys wird als institutionelle Einbindung beschrieben; der genaue Bezug zu Tillaberi oder Diffa bleibt offen.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0014",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Saley gained considerable wealth from the Tchibarakaten site, delivering sought-after services in an otherwise hard-to-reach and inhospitable area, drawing in his support key state and party representatives, which in turn have deployed a Nigerien Army garrison and set up a sort of ‘management committee’.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2441",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Der Beleg betrifft die informelle Kontrolle über Goldabbau und lokale Verwaltung im Raum Agadez/Tchibarakaten; eine präzise Zuordnung zu Tillaberi oder Diffa ist nicht möglich.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0015",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Beginning in 2016, powerful brokers like Saley, Kalakoua, as well as Sidi Mahiya or Mahmoud Bashir – all of whom emerged from the Tuareg revolts – started to finance the Taghlamt-n-Aler (Caravane de Paix). Composed of the most important cadres and chefs de front of the 2007–9 rebellion from Iferouane, this platform, a sort of avatar of the HACP, which provided the model, plays an essential role in keeping the provisional stability that makes informal institutions especially needed.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2441",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Die Finanzierung einer informellen Friedensplattform durch ehemalige Rebellenführer belegt Elitenkooptation und Governance-Substitution, jedoch ohne explizite Zuordnung zu Tillaberi oder Diffa.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0016",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "As further proof of how private and public interests have intertwined in the North, straddling formal and informal economies, and fostering a hybrid governance order, the Caravane appears as a vehicle for ‘missions’ and ‘operations’ privately sponsored by wealthy Caravane members, which often consist of armed escorts of cargo on different sides of Niger’s frontiers.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2441",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Die privaten, bewaffneten Transportmissionen werden als Teil einer hybriden informellen Governance-Order beschrieben und daher nicht als reine Kampfhandlung kodiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0017",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Nachzeitraum_ab_2021",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The July 2023 coup by Abdourrahmane Tchiani, former head of the Presidential Guard, drew support from the Army, and has undermined Tarayya’s power structure. Though it is too early to assess what consequences the military coup will have in the Northern Region, it will likely entail considerable re-regulation of power and economic networks on the Niamey-Agadez axis, between the state and local informal institutions.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2441",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Der Text beschreibt eine mögliche Neuregulierung der Beziehungen zwischen Staat und lokalen informellen Institutionen nach dem Putsch von 2023; die Fortdauer der Governance-Substitution wird ausdrücklich als noch ungewiss markiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0018",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In Niger, Regional Councils and local elected positions were dominated by the most important rebel leaders, which used their positions to increase authority, influence (and wealth).",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2442",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Der Beleg beschreibt die Einbindung ehemaliger Rebellenführer in Regionalräte und lokale Wahlämter im nördlichen Niger; eine präzise Fallzuordnung ist nicht angegeben.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0019",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In Niger, the conflict ended with a reinforcement of patronage politics, especially with regard to the trafficking business, bringing Niamey and Tuareg elites closer and forging a pact for stability in the North based on the condoning of smuggling and profit-sharing, while in Mali the new generation of criminal and political entrepreneurs informally endorsed by Bamako showed its limited capacity to act as political stabilisers. Consequently, Niamey was able to outsource its authority in exchange for a (not so symbolic) rent in the billion-dollar trans-Saharan smuggling economy, something that did not happen in Mali.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2442",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Der Vergleich bezieht sich auf die informelle Herrschaftsdelegation in Niger vor 2012; die Abgrenzung zu Mali ist im Text ausdrücklich enthalten.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0020",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Consequently, Niamey was able to outsource its authority in exchange for a (not so symbolic) rent in the billion-dollar trans-Saharan smuggling economy, something that did not happen in Mali.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2442",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Die Auslagerung staatlicher Autorität an informelle Eliten im Kontext des Transithandels ist ein Beleg für Governance-Substitution durch Elitenkooptation. Explizite Schutz-, Schlichtungs- oder Zakat-Aufgaben werden nicht genannt; die governance_not_violence-Prüfung ist daher nur eingeschränkt belegt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0021",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In Niger, this doused the flames of revolt; in the 2010–2023 window, x the Tarayya party regime made efforts to integrate the illicit economy within state mechanisms in exchange for a mutually beneficial political stability in the North that yielded tangible results – socially, politically and economically.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2443",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Die Integration informeller Ökonomie in staatliche Mechanismen und die daraus resultierende politische Stabilität im Norden Niger belegen Governance-Substitution im Zusammenhang mit Elitenintegration. Der Zeitraum 2010–2023 überschneidet die Zielphasen; da der beschriebene Prozess bereits vor 2012 beginnt, wird die Vorzeitphase gewählt. Explizite Schutz-, Schlichtungs- oder Zakat-Aufgaben fehlen; governance_not_violence ist nur eingeschränkt belegt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0022",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Moreover, in Niger, through the selective employment of cooptation and threats, thriving cross-country informal trade has been preserved, forms of protection and oversight provided, and the rents generated by the former have been closely surveilled so as not to displace the power balance from the state sphere located, symbolically and materially, in the capital city of Niamey.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, S. 2443",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Selektive Kooptation und Drohung gegenüber informellen Machtbroker, die Erhaltung des informellen Handels sowie die Bereitstellung von Schutz und Aufsicht belegen explizit eine nicht-gewaltsame Governance-Substitution durch Elitenkooptation. Der Text nennt keine konkreten Jahreszahlen für diesen Prozess; die Zuordnung zur Vorzeitphase stützt sich auf die Darstellung als fortlaufender, vor dem Zielzeitraum etablierter Zustand Niger.",
+      "verified_by_human": false
+    }
+  ]
+}

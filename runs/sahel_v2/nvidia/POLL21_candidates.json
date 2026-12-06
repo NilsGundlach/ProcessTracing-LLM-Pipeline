@@ -1,0 +1,77 @@
+{
+  "source_document": "POLL21_Pollichieni_2021_JNIM_Mali.md",
+  "evidences": [
+    {
+      "evidence_id": "POLL21-0001",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "when considering the data provided by ACLED it must be taken into account how the increase in violence against civilians is also related to the expansion of the group's activities outside Mali (more specifically in Burkina Faso and Niger) and consequently such increase can be related to the ones outside the focus of this research.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, S. 1105",
+      "source_id": "POLL21",
+      "ambiguity_note": "Der Beleg ordnet den Anstieg der Gewalt gegen Zivilisten seit 2019 teilweise der Ausweitung der Aktivitäten JNIMs nach Burkina Faso und Niger zu. Er belegt damit einen räumlichen Spillover-Kontext, aber keine konkrete Kausalwirkung auf Elitenspaltung oder Governance-Substitution in Tillaberi oder Diffa.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0002",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "ambivalent_oder_gegenbeleg",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In analysing the geographical location of the attacks JNIM's logic of violence is coincident with the one of the drug cartels observed by Lessing: it is aimed at threatening law enforcement in order to restrain the application of the rule of law in some specific areas also to protect its financial revenues linked to criminal activities.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, S. 1105",
+      "source_id": "POLL21",
+      "ambiguity_note": "Der Text beschreibt eine gewaltbasierte Einschränkung der Rechtsdurchsetzung in Gebieten mit kriminellen Finanzrevieren. Dies ist ein Hoop für Governance-Substitution, aber der Ausdruck 'restrain the application of the rule of law' bezeichnet keine explizite Substitution durch Schutz, Schlichtung oder Zakat-Abgaben. Die Richtung ist daher nicht eindeutig als Stützung von H1 zu werten.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0003",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "ambivalent_oder_gegenbeleg",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "This case shows how JNIM's credibility to harm law enforcement and pro-government militias was so high as to induce some of them to avoid implementing the rule of law or to tackle the organisation.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, S. 1104",
+      "source_id": "POLL21",
+      "ambiguity_note": "Der August-2017-Fall in Nibkit bei Timbuktu belegt, dass Drohungen gegen Sicherheitskräfte und regierungsnahe Milizen deren Durchsetzung des Rechts behinderten. Nibkit/Timbuktu ist keine der Ziel-Untersuchungseinheiten; daher Einordnung als Kontext. Keine explizite Substitution durch Schutz, Schlichtung oder Zakat-Abgaben belegt.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0004",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "ambivalent_oder_gegenbeleg",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "there are also other elements which suggest that JNIM might be in the middle of a shift from violent corruption to violent lobbying, such as a more pragmatic approach by the group in pursuing peace talks with communities as demonstrated by the negotiations held with local militias, and occasionally law enforcement and the military, in the Farabougu village and in the Mopti region.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, S. 1106",
+      "source_id": "POLL21",
+      "ambiguity_note": "Die Verhandlungen mit lokalen Milizen, teils Sicherheitskräften und Militär in Farabougu und Mopti belegen Schlichtungsaktivitäten im Kontext der Gewaltkonkurrenz. Der Text formuliert jedoch nur als Möglichkeit, dass JNIM eine pragmatische Haltung einnimmt, und beschreibt keinen klaren kausal belegten Übergang von Governance-Substitution zu territorialer Gewaltkonkurrenz. Mopti ist zudem keine Ziel-Untersuchungseinheit.",
+      "verified_by_human": false
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "source_document": "POLL21_Pollichieni_2021_JNIM_Mali.md",
+  "evidences": [
+    {
+      "evidence_id": "POLL21-0001",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "interviewed members of JNIM currently imprisoned in Mali and their research has shown how the bad citizen–state relationships in Mali is the main push factor for joining the JNIM.",
+      "source_citation": "Pollichieni 2021, p. 1101",
+      "source_id": "POLL21",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0002",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "the implementation of a parallel welfare system by AQIM and its allies including JNIM has played a crucial role as well. The importance of such initiatives remained constant even during the first stage of the civil war in 2012–2013 and in more recent times. With the implementation of a parallel welfare system, AQIM and its allies pose as a complete and more proficient model of governance for those parts of the Malian population who feel neglected or ignored by the state.",
+      "source_citation": "Pollichieni 2021, p. 1101",
+      "source_id": "POLL21",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0003",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "Considering for instance the corruption perceptions index provided by Transparency International, between 2012 and 2019 Mali has constantly oscillated between a 29 score at its lowest (in 2019) and a 35 one at its highest (in 2015).",
+      "source_citation": "Pollichieni 2021, p. 1102",
+      "source_id": "POLL21",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0004",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "In the case of Mali, this has been evident and widespread even before the beginning of the civil war in 2012. Considering for instance the corruption perceptions index provided by Transparency International, between 2012 and 2019 Mali has constantly oscillated between a 29 score at its lowest (in 2019) and a 35 one at its highest (in 2015).",
+      "source_citation": "Pollichieni 2021, p. 1102",
+      "source_id": "POLL21",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    }
+  ]
+}

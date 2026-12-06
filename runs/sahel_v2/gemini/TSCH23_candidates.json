@@ -1,0 +1,281 @@
+{
+  "source_document": "TSCH23_Tschoerner_2023_Tillaberi.md",
+  "evidences": [
+    {
+      "evidence_id": "TSCH23-0001",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "Although apolitical by statute, the 'traditional' chiefs have – due to their proximity to the government – been accused by parts of the population of partiality or of exploiting their privileges for their own purposes. Mobile herders of the Peul in northern Tillabéri have also felt inadequately represented in the various bodies and thus discriminated against. For example, some interviewees complained about the systematic exclusion from humanitarian aid distributed by legacy traditional cantonal chiefs since Niger's independence.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 2",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0002",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "When, with the collapse of the Gaddafi regime in 2011, Malian Tuareg fighters returned from Libya to northern Mali and another Tuareg rebellion broke out in 2012, the old conflict between Tuareg and Peul in the border regions flared up again. The MUJAO exploited the intercommunal tensions to recruit former members of the officially demobilised Nigerien Peul militia.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 4",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0003",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "For the mostly young, male cattle herders from northern Tillabéri who joined MUJAO... rather, they saw their participation in the armed conflict in northern Mali as an opportunity to strengthen their position in the decades-old conflict with Malian Daoussahak Tuareg and to better protect themselves and their families from violent attacks.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, pp. 4-5",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0004",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "When the Islamist groups were driven out of northern Mali by the French military operation Serval in January 2013, MUJAO leader al-Sahrawi retreated from Gao to the areas along the Malian-Nigerien border. In 2015, he declared his armed group’s affiliation to the Islamic State in Iraq and Syria (ISIS) and appointed himself as its emir. Through his alliance with the former Nigerien Peul militiamen, his organisation, now called ISGS, was able to successfully establish itself as a violent actor in northern Tillabéri.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi, p. 5",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0005",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In 2016, in the face of increasing insecurity, villagers in the Torodi department expressed a desire to form self-defence groups similar to the ‘Koglweogo’ in neighbouring Burkina Faso in order to be able to defend themselves against the violence of the criminal gangs. Their cause was supported by local elites. Even though the self-defence groups in Torodi were never formally authorised, according to Nigerien media reports, Mohamed Bazoum, at the time Niger’s interior minister, gave the green light for the establishment of the socalled ‘Korogo’ in October 2016.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi, p. 5",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0006",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "At the end of 2018, several returned heavily armed to their villages in southwestern Niger to regain their original zones of influence – in the name of JNIM. The members of the ‘Korogo’ were their first target and in less than a year, all village militias had disbanded.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi, p. 6",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0007",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "For some Peul from northern Tillabéri, the lack of state security guarantees made a liaison with al-Sahrawi appear to be the only way to protect themselves from attacks. Experiences of discrimination in the course of state-led counter-offensives also explain why attacks on state security forces carried out in the name of ISGS found approval.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi, p. 7",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0008",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": true,
+      "evidence_quote": "A key event in this regard was the attack by armed Tuareg on a Peul village in northern Tillabéri in February 2014, during which state security forces did not intervene despite the villagers’ request for help. Only with the support of Peul militiamen who had returned from Mali was it possible to repel the raid. Unilateral arrests of Peul following the fighting strengthened the perception of state repression and justified the decision of some Peul members to use armed force “against the interests of the Nigerien state”.",
+      "source_citation": "ICG. 2018, 8–10",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0009",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The enforcement of Sharia-inspired regulatory ideas and the collection of taxes (“Zakat”) have determined the approach of ISGS in Niger since 2020.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0010",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "JNIM, loyal to al-Qaida, also succeeded in recruiting members and mobilising support through promises of protection, thus gaining legitimacy among the population as an alternative force of order.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi, p. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0011",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Rather, JNIM succeeded in establishing itself as a guardian of order in the informal and illegal economies in South Tillabéri, which are characterised by competition and conflict, through the “jihadisation of bandits”.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi, p. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0012",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In addition to the propagation of religiously based values and rules, tax collection and Sharia-based jurisprudence also played a central role in the rise of JNIM.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi, p. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0013",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Of particular importance was their approach to land disputes, gang crime and organised cattle theft. The jurisdiction of Sharia-based mobile courts was perceived to be impartial and prompt, unlike the state-led judiciary.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi, p. 11",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0014",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "In the area around the rural commune of Bankilaré, for example, young men from the lower castes of the Tuareg are said to have joined jihadist groups to revolt against their perceived enslavement. Heavily armed, they returned to their villages where their violence was directed toward the local aristocracy. In subsequent negotiations, one of the central demands of the insurgents was to occupy key positions in the local administration.",
+      "source_citation": "Tschoerner 2023, 11",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0015",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "ISGS and JNIM not only offered protection and firepower to the different actors, but both groups were also able to build on the population’s violent revolt against political and social elites to legitimise their authority. Particularly in the area of conflict regulation and the administration of justice, the practices of the jihadist organisations often corresponded more to the needs of rural populations than state or traditional mechanisms.",
+      "source_citation": "Tschoerner 2023, 11",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0016",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "The genesis of ISSP and JNIM in Niger show in this regard the importance of resource conflicts, political and social exclusion, and the lack of state security guarantees.",
+      "source_citation": "Tschoerner 2023, pp. 13-15",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    }
+  ]
+}

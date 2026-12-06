@@ -1,0 +1,638 @@
+"""Deterministische Unittest-Suite für die generische Process-Tracing-Pipeline."""
+
+import unittest
+import argparse
+import hashlib
+import json
+import os
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+
+from pipeline.bayes_3h import compute_multi_hypothesis_posteriors
+from pipeline.chunking import chunk_markdown_text, chunk_page_texts
+from pipeline.config_loader import PipelineConfig, load_config
+from pipeline.extraction import run_source_extraction
+from pipeline.intercoder import compare_batches
+from pipeline.merge import merge_evidence_batches
+from pipeline.models import CaseExtractionBatch, ProcessEvidence
+from pipeline.provider_env import load_provider_env
+from pipeline.qa_checks import detect_secondary_citations, verify_quote_in_chunk
+from pipeline.source_reader import read_source_text
+
+
+def _write_text_pdf(path: Path, text: str):
+    escaped_text = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    stream = f"BT /F1 12 Tf 72 720 Td ({escaped_text}) Tj ET".encode("ascii") if text else b""
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+        b"/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+        b"<< /Length " + str(len(stream)).encode("ascii") + b" >>\nstream\n"
+        + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    pdf = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for index, content in enumerate(objects, start=1):
+        offsets.append(len(pdf))
+        pdf.extend(f"{index} 0 obj\n".encode("ascii"))
+        pdf.extend(content)
+        pdf.extend(b"\nendobj\n")
+    xref_offset = len(pdf)
+    pdf.extend(b"xref\n0 6\n0000000000 65535 f \n")
+    for offset in offsets:
+        pdf.extend(f"{offset:010d} 00000 n \n".encode("ascii"))
+    pdf.extend(
+        f"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n".encode("ascii")
+    )
+    path.write_bytes(pdf)
+
+
+class TestProcessTracingPipeline(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cfg = load_config(Path(__file__).resolve().parent.parent / "config" / "example_policy_tracing.json")
+
+    def test_config_integrity(self):
+        self.assertEqual(len(self.cfg.allowed_edges), 5)
+        self.assertAlmostEqual(sum(self.cfg.bayesian.prior.values()), 1.0, places=6)
+
+    def test_no_conflation_rule(self):
+        ev = ProcessEvidence(
+            evidence_id="T-01",
+            case_unit="Case_A",
+            phase="2016-2020",
+            source_node="2_Coalition_Building",
+            target_node="3_Policy_Adoption",
+            test_type="Smoking_Gun",
+            mechanism_direction="supports_H1",
+            rule_flag_checked=False,
+            evidence_quote="A long sample quote without the required implementation flag.",
+            source_citation="Test 2024, p. 1",
+        )
+        with self.assertRaises(ValueError):
+            ev.validate_against_config(self.cfg)
+
+    def test_qa_quote_and_secondary_citation(self):
+        chunk = "In municipality A, the coalition adopted a binding reform (Smith 2017)."
+        self.assertTrue(verify_quote_in_chunk("the coalition adopted a binding reform", chunk))
+        self.assertFalse(verify_quote_in_chunk("completely fabricated sentence about Mars missions", chunk))
+        self.assertTrue(verify_quote_in_chunk("the coalition adopted", chunk))
+        self.assertIsNone(verify_quote_in_chunk("short phrase missing", chunk))
+        hits = detect_secondary_citations(chunk, "Doe 2024", "Doe & Mueller (2024)", ["Smith", "Doe"])
+        self.assertEqual(hits, ["Smith"])
+
+    def test_bayes_3h_normalization_and_absence(self):
+        evs = [
+            ProcessEvidence(
+                evidence_id="A-01",
+                case_unit="Case_A",
+                phase="2016-2020",
+                source_node="2_Coalition_Building",
+                target_node="3_Policy_Adoption",
+                test_type="Smoking_Gun",
+                mechanism_direction="supports_H1",
+                rule_flag_checked=True,
+                evidence_quote="Parliament enacted the new municipal oversight statute.",
+                source_citation="Smith 2019, p. 12",
+                source_id="Smith_2019",
+                verified_by_human=True,
+            ),
+            ProcessEvidence(
+                evidence_id="C-01",
+                case_unit="Control_Case",
+                phase="2016-2020",
+                source_node="H2_External_Shock",
+                target_node="4_Implementation",
+                test_type="Smoking_Gun",
+                mechanism_direction="supports_H2",
+                rule_flag_checked=False,
+                evidence_quote="External EU directive forced immediate administrative compliance.",
+                source_citation="EU Report 2020",
+                source_id="EU_2020",
+                verified_by_human=True,
+            ),
+        ]
+        res = compute_multi_hypothesis_posteriors(self.cfg, evs, conservatism=1.0)
+        for case_res in res.values():
+            self.assertAlmostEqual(sum(case_res["probs"].values()), 1.0, places=6)
+        self.assertIn("missing_policy_adoption", res["Control_Case"]["absence"])
+        self.assertGreater(res["Control_Case"]["probs"]["H2_external"], res["Control_Case"]["probs"]["H1_internal"])
+
+    def test_evidence_without_configured_likelihood_is_rejected_early(self):
+        evidence = ProcessEvidence(
+            evidence_id="INVALID-1",
+            case_unit="Case_A",
+            phase="2016-2020",
+            source_node="1_Agenda_Setting",
+            target_node="2_Coalition_Building",
+            test_type="Unconfigured_Test",
+            mechanism_direction="supports_H1",
+            evidence_quote="A long enough evidence quote for this validation test.",
+            source_citation="Test 2025",
+        )
+        with self.assertRaisesRegex(ValueError, "Keine Bayesianische Likelihood"):
+            evidence.validate_against_config(self.cfg)
+
+    def test_within_study_pooling_restarts_per_phase_and_test_type(self):
+        cfg = PipelineConfig.model_validate(
+            {
+                "project_name": "pooling-test",
+                "schema_version": "1.0",
+                "case_units": ["Case_A"],
+                "phases": ["phase-a", "phase-b"],
+                "process_nodes": ["source", "target"],
+                "allowed_edges": [["source", "target"]],
+                "coding_rules": {},
+                "bayesian": {
+                    "hypotheses": ["h1", "h2"],
+                    "prior": {"h1": 0.5, "h2": 0.5},
+                    "gamma_within_study": 0.5,
+                    "likelihoods": {
+                        "TestA|supports": {"h1": 0.8, "h2": 0.2},
+                        "TestB|supports": {"h1": 0.8, "h2": 0.2},
+                    },
+                },
+                "qa_settings": {},
+                "provider_defaults": {},
+            }
+        )
+
+        def make_evidence(evidence_id, phase, test_type, quote):
+            return ProcessEvidence(
+                evidence_id=evidence_id,
+                case_unit="Case_A",
+                phase=phase,
+                source_node="source",
+                target_node="target",
+                test_type=test_type,
+                mechanism_direction="supports",
+                evidence_quote=quote,
+                source_citation="Study 2025",
+                source_id="Study",
+                verified_by_human=True,
+            )
+
+        first = make_evidence("P-1", "phase-a", "TestA", "First unique supporting evidence quote.")
+        second_same_stratum = make_evidence(
+            "P-2", "phase-a", "TestA", "Second unique supporting evidence quote."
+        )
+        second_phase = make_evidence(
+            "P-3", "phase-b", "TestA", "Evidence from a distinct historical phase."
+        )
+        second_test = make_evidence(
+            "P-4", "phase-a", "TestB", "Evidence from a distinct test classification."
+        )
+
+        pooled = compute_multi_hypothesis_posteriors(cfg, [first, second_same_stratum])["Case_A"]["probs"]
+        by_phase = compute_multi_hypothesis_posteriors(cfg, [first, second_phase])["Case_A"]["probs"]
+        by_test = compute_multi_hypothesis_posteriors(cfg, [first, second_test])["Case_A"]["probs"]
+
+        self.assertAlmostEqual(pooled["h1"], 8 / 9)
+        self.assertAlmostEqual(by_phase["h1"], 16 / 17)
+        self.assertAlmostEqual(by_test["h1"], 16 / 17)
+
+    def test_intercoder_jaccard(self):
+        e1 = ProcessEvidence(
+            evidence_id="A-1", case_unit="Case_B", phase="2016-2020",
+            source_node="1_Agenda_Setting", target_node="2_Coalition_Building",
+            test_type="Hoop", mechanism_direction="supports_H1",
+            evidence_quote="Long enough test quote for unit test validation.", source_citation="Test 2024",
+        )
+        res = compare_batches([e1], [e1])
+        self.assertEqual(res["jaccard"], 1.0)
+        self.assertEqual(res["direction_agreement"], 1.0)
+
+    def test_intercoder_reports_exact_partial_and_conflicting_directions(self):
+        def make_evidence(case_unit, direction):
+            return ProcessEvidence(
+                evidence_id=f"{case_unit}-{direction}",
+                case_unit=case_unit,
+                phase="2016-2020",
+                source_node="1_Agenda_Setting",
+                target_node="2_Coalition_Building",
+                test_type="Hoop",
+                mechanism_direction=direction,
+                evidence_quote="A sufficiently long quote for direction comparison.",
+                source_citation="Test 2024",
+            )
+
+        result = compare_batches(
+            [
+                make_evidence("Exact", "supports_H1"),
+                make_evidence("Partial", "supports_H1"),
+                make_evidence("Partial", "supports_H2"),
+                make_evidence("Conflict", "supports_H1"),
+            ],
+            [
+                make_evidence("Exact", "supports_H1"),
+                make_evidence("Partial", "supports_H1"),
+                make_evidence("Partial", "supports_H3"),
+                make_evidence("Conflict", "supports_H2"),
+            ],
+        )
+
+        self.assertEqual(result["direction_agreement"], 1 / 3)
+        self.assertEqual(result["direction_partial_agreement"], 1 / 3)
+        self.assertEqual(result["direction_conflict_rate"], 1 / 3)
+        self.assertEqual(result["direction_exact_count"], 1)
+        self.assertEqual(result["direction_partial_count"], 1)
+        self.assertEqual(result["direction_conflict_count"], 1)
+
+    def test_cli_validates_merge_arguments(self):
+        from cli import _bounded_unit_interval, _positive_int
+
+        self.assertEqual(_bounded_unit_interval("0"), 0.0)
+        self.assertEqual(_bounded_unit_interval("1"), 1.0)
+        self.assertEqual(_positive_int("2"), 2)
+        for invalid in ("-0.1", "1.1", "nan"):
+            with self.subTest(value=invalid):
+                with self.assertRaises(argparse.ArgumentTypeError):
+                    _bounded_unit_interval(invalid)
+        with self.assertRaises(argparse.ArgumentTypeError):
+            _positive_int("0")
+
+    def test_plain_markdown_chunking_keeps_long_source(self):
+        source = ("A policy change affected public-service delivery.\n\n" * 50).strip()
+        chunks, _, truncated = chunk_markdown_text(
+            source,
+            pages_per_chunk=2,
+            overlap_pages=1,
+            max_chars=500,
+            overlap_chars=50,
+        )
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(chunk) <= 500 for _, _, chunk in chunks))
+        self.assertEqual(truncated, [])
+        self.assertIn("public-service delivery", "\n".join(chunk for _, _, chunk in chunks))
+
+    def test_oversized_page_groups_split_without_losing_page_markers(self):
+        chunks, _, truncated = chunk_page_texts(
+            [(4, "A" * 220), (5, "B" * 220)],
+            pages_per_chunk=2,
+            overlap_pages=0,
+            max_chars=300,
+            overlap_chars=25,
+        )
+        self.assertEqual(truncated, [])
+        self.assertTrue(all(len(text) <= 300 for _, _, text in chunks))
+        self.assertTrue(all("**[Originalseite " in text for _, _, text in chunks))
+        self.assertEqual({start for start, _, _ in chunks}, {4, 5})
+
+    def test_text_pdf_reader_preserves_original_page_numbers(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            pdf_path = Path(temp_dir) / "policy.pdf"
+            _write_text_pdf(
+                pdf_path,
+                "A searchable policy document page with extractable text.",
+            )
+
+            text, page_count, pages_without_text = read_source_text(pdf_path)
+
+        self.assertIn("**[Originalseite 1]**", text)
+        self.assertEqual(page_count, 1)
+        self.assertEqual(pages_without_text, [])
+
+    def test_pdf_without_text_layer_reports_ocr_requirement(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            pdf_path = Path(temp_dir) / "scanned.pdf"
+            _write_text_pdf(pdf_path, "")
+
+            with self.assertRaisesRegex(ValueError, "OCR"):
+                read_source_text(pdf_path)
+
+    def test_pdf_dry_run_chunks_text_without_calling_provider(self):
+        page_text = "Policy implementation evidence can be checked in the source. " * 20
+        with tempfile.TemporaryDirectory() as temp_dir:
+            pdf_path = Path(temp_dir) / "policy.pdf"
+            output_path = Path(temp_dir) / "candidates.json"
+            _write_text_pdf(pdf_path, page_text)
+
+            result = run_source_extraction(
+                self.cfg,
+                pdf_path,
+                output_path,
+                dry_run=True,
+            )
+
+        self.assertEqual(result["source_pages"], 1)
+        self.assertEqual(result["processable_chunks"], 1)
+        self.assertFalse(output_path.exists())
+
+    def test_dotenv_loading_preserves_existing_environment_values(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            env_path = Path(temp_dir) / ".env"
+            env_path.write_text(
+                "PT_TEST_DOTENV_FROM_FILE=file-value\n"
+                "PT_TEST_DOTENV_PRECEDENCE=file-value\n",
+                encoding="utf-8",
+            )
+            with patch.dict(
+                os.environ,
+                {"PT_TEST_DOTENV_PRECEDENCE": "process-value"},
+                clear=False,
+            ):
+                load_provider_env(temp_dir)
+                self.assertEqual(os.environ["PT_TEST_DOTENV_FROM_FILE"], "file-value")
+                self.assertEqual(os.environ["PT_TEST_DOTENV_PRECEDENCE"], "process-value")
+
+    def test_source_extraction_writes_unverified_candidates_and_review(self):
+        quote = "The coalition gained authority."
+        source_text = "Policy actors changed the administrative allocation and expanded municipal access. " * 20
+        evidence = ProcessEvidence(
+            evidence_id="MODEL-1",
+            case_unit="Case_A",
+            phase="2016-2020",
+            source_node="1_Agenda_Setting",
+            target_node="2_Coalition_Building",
+            test_type="Hoop",
+            mechanism_direction="supports_H1",
+            evidence_quote=quote,
+            source_citation="Example 2025, p. 12",
+        )
+        batch = CaseExtractionBatch(source_document="policy.md", evidences=[evidence])
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source_path = Path(temp_dir) / "policy.md"
+            output_path = Path(temp_dir) / "candidates.json"
+            source_path.write_text(source_text, encoding="utf-8")
+
+            with patch("pipeline.extraction.extract_with_retry", return_value=batch) as extract:
+                result = run_source_extraction(
+                    self.cfg,
+                    source_path,
+                    output_path,
+                    delay_s=0,
+                )
+
+            output = json.loads(output_path.read_text(encoding="utf-8"))
+            review_text = Path(result["review_path"]).read_text(encoding="utf-8")
+            metadata = json.loads(Path(result["metadata_path"]).read_text(encoding="utf-8"))
+            self.assertEqual(result["evidence_count"], 1)
+            self.assertEqual(extract.call_count, 1)
+            self.assertFalse(output["evidences"][0]["verified_by_human"])
+            self.assertEqual(output["evidences"][0]["source_id"], "policy")
+            self.assertIn("Human Review", review_text)
+            self.assertEqual(metadata["provider"], "nvidia")
+            self.assertEqual(metadata["source_id"], "policy")
+            self.assertEqual(metadata["source_sha256"], hashlib.sha256(source_text.encode("utf-8")).hexdigest())
+            self.assertIn("config_sha256", metadata)
+            self.assertIn("prompt_version", metadata)
+            self.assertIn("generated_at_utc", metadata)
+            self.assertIn("ZU KURZ", review_text)
+
+            with patch("pipeline.extraction.extract_with_retry", side_effect=AssertionError("cache miss")):
+                resumed = run_source_extraction(
+                    self.cfg,
+                    source_path,
+                    output_path,
+                    delay_s=0,
+                    resume=True,
+                )
+            self.assertEqual(resumed["cached_chunks"], 1)
+
+    def test_build_prompt_from_config_includes_generic_fallback_guidance(self):
+        from pipeline.llm_client import build_prompt_from_config
+
+        prompt = build_prompt_from_config(self.cfg, "Sample excerpt.", "DOC1")
+        self.assertIn("Kontext-/Fallback-Einheiten", prompt)
+        self.assertIn("Context_Other", prompt)
+        self.assertIn("Fallback-Phasen", prompt)
+        self.assertIn("Pre_2010", prompt)
+        self.assertIn("Methodik-Hinweis: 'Hoop'", prompt)
+        self.assertIn("Granularität & Empirie-Gebot", prompt)
+        self.assertIn("Aufzählung", prompt)
+
+    def test_build_json_schema_from_config_injects_dynamic_enums(self):
+        from pipeline.llm_client import build_json_schema_from_config
+
+        schema = build_json_schema_from_config(self.cfg)
+        props = schema["$defs"]["ProcessEvidence"]["properties"]
+        self.assertEqual(props["case_unit"]["enum"], self.cfg.case_units)
+        self.assertEqual(props["phase"]["enum"], self.cfg.phases)
+        self.assertEqual(props["source_node"]["enum"], self.cfg.process_nodes)
+        self.assertEqual(props["target_node"]["enum"], self.cfg.process_nodes)
+        self.assertEqual(props["test_type"]["enum"], ["Hoop", "Smoking_Gun"])
+        self.assertEqual(
+            props["mechanism_direction"]["enum"],
+            ["ambivalent", "supports_H1", "supports_H2"],
+        )
+        self.assertIn("implementation_not_rhetoric", props["rule_flags"]["properties"])
+
+    def test_merge_evidence_batches_tags_consensus_conflict_and_single(self):
+        base = dict(
+            case_unit="Case_A",
+            phase="2016-2020",
+            source_node="1_Agenda_Setting",
+            target_node="2_Coalition_Building",
+            source_id="DOC1",
+            source_citation="Doc 2025, p. 1",
+        )
+        batch_a = CaseExtractionBatch(
+            source_document="doc1.md",
+            evidences=[
+                ProcessEvidence(
+                    evidence_id="A-1",
+                    test_type="Hoop",
+                    mechanism_direction="supports_H1",
+                    evidence_quote="Coalition actors aligned after repeated agenda failures in parliament.",
+                    **base,
+                ),
+                ProcessEvidence(
+                    evidence_id="A-2",
+                    test_type="Hoop",
+                    mechanism_direction="supports_H1",
+                    evidence_quote="Budget committee minutes show regional actors blocking reform drafts.",
+                    **base,
+                ),
+            ],
+        )
+        batch_b = CaseExtractionBatch(
+            source_document="doc1.md",
+            evidences=[
+                ProcessEvidence(
+                    evidence_id="B-1",
+                    test_type="Hoop",
+                    mechanism_direction="supports_H1",
+                    evidence_quote="Coalition actors aligned after repeated agenda failures in parliament.",
+                    **base,
+                ),
+                ProcessEvidence(
+                    evidence_id="B-2",
+                    test_type="Smoking_Gun",
+                    mechanism_direction="supports_H2",
+                    evidence_quote="Budget committee minutes show regional actors blocking reform drafts.",
+                    **base,
+                ),
+                ProcessEvidence(
+                    evidence_id="B-3",
+                    test_type="Hoop",
+                    mechanism_direction="supports_H2",
+                    evidence_quote="External donor conditionality shifted ministry priorities in 2018.",
+                    **base,
+                ),
+            ],
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            p_a = Path(temp_dir) / "coder_a.json"
+            p_b = Path(temp_dir) / "coder_b.json"
+            out_p = Path(temp_dir) / "merged.json"
+            p_a.write_text(batch_a.model_dump_json(), encoding="utf-8")
+            p_b.write_text(batch_b.model_dump_json(), encoding="utf-8")
+
+            stats = merge_evidence_batches(self.cfg, [("model_a", p_a), ("model_b", p_b)], out_p)
+            review_md = Path(stats["review_path"]).read_text(encoding="utf-8")
+            permuted_out = Path(temp_dir) / "permuted.json"
+            merge_evidence_batches(
+                self.cfg,
+                [("model_b", p_b), ("model_a", p_a)],
+                permuted_out,
+            )
+            quorum_stats = merge_evidence_batches(
+                self.cfg,
+                [("model_a", p_a), ("model_b", p_b)],
+                Path(temp_dir) / "quorum.json",
+                min_coders=2,
+            )
+            self.assertEqual(
+                json.loads(out_p.read_text(encoding="utf-8"))["evidences"],
+                json.loads(permuted_out.read_text(encoding="utf-8"))["evidences"],
+            )
+
+        self.assertEqual(stats["consensus_count"], 1)
+        self.assertEqual(stats["conflict_count"], 2)
+        self.assertEqual(stats["single_coder_count"], 1)
+        self.assertEqual(stats["merged_count"], 4)
+        self.assertEqual(quorum_stats["filtered_by_quorum"], 1)
+        self.assertEqual(quorum_stats["merged_count"], 3)
+        self.assertIn("Zu klärende Kandidaten (Action Required)", review_md)
+        self.assertIn("Modell-Konflikt (", review_md)
+        self.assertIn("Unauffällige Kandidaten", review_md)
+
+    def test_merge_refuses_to_overwrite_an_input_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            cases = [
+                (Path(temp_dir) / "source.json", Path(temp_dir) / "source.json"),
+                (Path(temp_dir) / "merged_review.md", Path(temp_dir) / "merged.json"),
+            ]
+            for input_path, output_path in cases:
+                with self.subTest(input_path=input_path.name):
+                    original_content = "keep this input intact"
+                    input_path.write_text(original_content, encoding="utf-8")
+
+                    with self.assertRaisesRegex(ValueError, "darf keine Eingabedatei überschreiben"):
+                        merge_evidence_batches(
+                            self.cfg,
+                            [("coder", input_path)],
+                            output_path,
+                        )
+
+                    self.assertEqual(input_path.read_text(encoding="utf-8"), original_content)
+
+    def test_extraction_refuses_to_overwrite_metadata_input(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+                    input_path = Path(temp_dir) / "candidates.meta.json"
+                    original_content = "keep this source intact"
+                    input_path.write_text(original_content, encoding="utf-8")
+                    output_path = Path(temp_dir) / "candidates.json"
+
+                    with self.assertRaisesRegex(ValueError, "Metadatendatei darf die Quelldatei nicht überschreiben"):
+                        run_source_extraction(self.cfg, input_path, output_path, dry_run=True)
+
+                    self.assertEqual(input_path.read_text(encoding="utf-8"), original_content)
+
+    def test_merge_validates_threshold_and_quorum(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / "merged.json"
+            for kwargs in (
+                {"quote_similarity": -0.01},
+                {"quote_similarity": 1.01},
+                {"quote_similarity": float("nan")},
+                {"min_coders": 0},
+            ):
+                with self.subTest(kwargs=kwargs):
+                    with self.assertRaises(ValueError):
+                        merge_evidence_batches(self.cfg, [], output_path, **kwargs)
+
+    def test_sensitivity_and_woe_diagnostics(self):
+        from pipeline.bayes_3h import compute_sensitivity_and_woe
+
+        ev = ProcessEvidence(
+            evidence_id="W-1",
+            case_unit="Case_A",
+            phase="2016-2020",
+            source_node="3_Policy_Adoption",
+            target_node="4_Implementation",
+            test_type="Smoking_Gun",
+            mechanism_direction="supports_H1",
+            rule_flags={"implementation_not_rhetoric": True},
+            evidence_quote="Parliament enacted binding enforcement rules after committee hearings.",
+            source_citation="Study 2025, p. 10",
+            source_id="STUDY1",
+            verified_by_human=True,
+        )
+        diag = compute_sensitivity_and_woe(self.cfg, [ev])["Case_A"]
+        self.assertIn("STUDY1", diag["study_woe_db"])
+        self.assertIn("0.7", diag["alpha_sensitivity"])
+        self.assertIn("prior_favoring_H1_internal", diag["prior_sensitivity"])
+        self.assertIn("top_hypothesis_stable", diag)
+
+    def test_generate_project_codebook_includes_manifest_and_rules(self):
+        from pipeline.codebook import generate_project_codebook
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "sources_manifest.json"
+            manifest.write_text(
+                json.dumps(
+                    {
+                        "sources": [
+                            {
+                                "source_id": "DOC1",
+                                "filename": "doc1.md",
+                                "citation_short": "Doe (2025)",
+                                "full_citation": "Doe, J. (2025): Policy Reform. Journal 1(1), 1-20.",
+                                "chunks": 4,
+                                "primary_case_focus": "Case_A",
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out_md = Path(temp_dir) / "CODEBOOK_test.md"
+            generate_project_codebook(self.cfg, out_md, manifest)
+            text = out_md.read_text(encoding="utf-8")
+
+        self.assertIn("example_policy_tracing", text)
+        self.assertIn("Doe, J. (2025): Policy Reform.", text)
+        self.assertIn("implementation_not_rhetoric", text)
+        self.assertIn("Smoking_Gun|supports_H1", text)
+
+    def test_codebook_reports_missing_explicit_manifest(self):
+        from pipeline.codebook import generate_project_codebook
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "missing_manifest.json"
+            output = Path(temp_dir) / "CODEBOOK.md"
+            with self.assertRaisesRegex(FileNotFoundError, "Quellenmanifest nicht gefunden"):
+                generate_project_codebook(self.cfg, output, manifest)
+            self.assertFalse(output.exists())
+
+    def test_codebook_refuses_to_overwrite_its_manifest(self):
+        from pipeline.codebook import generate_project_codebook
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "sources_manifest.json"
+            original_content = json.dumps({"sources": []})
+            manifest.write_text(original_content, encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "darf das Quellenmanifest nicht überschreiben"):
+                generate_project_codebook(self.cfg, manifest, manifest)
+
+            self.assertEqual(manifest.read_text(encoding="utf-8"), original_content)
+
+
+if __name__ == "__main__":
+    unittest.main()

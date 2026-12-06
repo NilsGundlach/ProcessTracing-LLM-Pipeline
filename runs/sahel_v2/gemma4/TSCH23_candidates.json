@@ -1,0 +1,401 @@
+{
+  "source_document": "TSCH23_Tschoerner_2023_Tillaberi.md",
+  "evidences": [
+    {
+      "evidence_id": "TSCH23-0001",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": true,
+      "evidence_quote": "Although apolitical by statute, the ‘traditional’ chiefs have – due to their proximity to the government – been accused by parts of the population of partiality or of exploiting their privileges for their own purposes. Mobile herders of the Peul in northern Tillabéri have also felt inadequately represented in the various bodies and thus discriminated against. For example, some interviewees complained about the systematic exclusion from humanitarian aid distributed by the ‘traditional’ cantonal chiefs since Niger’s independence.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 2",
+      "source_id": "TSCH23",
+      "ambiguity_note": "The text describes systemic exclusion and partiality of chiefs (proxies of the state) since independence, which fits the mechanism of selective allocation leading to erosion of legitimacy.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0002",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": true,
+      "evidence_quote": "Nigerien Peul in particular felt marginalised and threatened by systematically organised looting and acts of violence perpetrated under the complicity of state actors.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 3",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Marginalization and state complicity in violence against a specific group (Peul) indicates a split between the state/local elites and a segment of the population, supporting the transition from legitimacy erosion to elite/group splitting.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0003",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {},
+      "rule_flag_checked": true,
+      "evidence_quote": "Yet, local conflicts over political representation and participation, the use of resources and the control of informal mining areas and trade routes all offered transnational jihadist organisations fertile grounds to locally recruit fighters and supporters and thus open up new territories for their claims to power.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, Originalseite 3",
+      "source_id": "TSCH23",
+      "ambiguity_note": "The text links the presence of transnational jihadist organizations (exogenous spillover) to the opening of territories for power claims and recruitment, leading to territorial violence competition.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0004",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "Nigerien Peul in particular felt marginalised and threatened by systematically organised looting and acts of violence perpetrated under the complicity of state actors.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 3",
+      "source_id": "TSCH23",
+      "ambiguity_note": "The feeling of marginalization and state complicity in violence against the Peul constitutes a structural condition for legitimacy erosion.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0005",
+      "case_unit": "Tillaberi",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "State efforts to regulate resource conflicts have often failed in their implementation. The Communal and local land rights commissions were established in the course of the decentralisation process that began in 2004. Their capacity to act was however often limited due to the divergent interests and power claims of their members. For example, ‘traditional’ village chiefs from farmer communities, as heads of the local commissions and owners of agricultural land, would often block mobile cattle herders’ access to water points with their sizeable plots.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 3",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Failure of state commissions due to elite capture by village chiefs illustrates the link between legitimacy erosion and elite splitting/co-optation.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0006",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "The ‘al-Qaida in the Maghreb’ splinter group ‘Jama’at at-Tawhid wa-l-Jihad fi Gharb Ifriqiya’ [...] exploited the intercommunal tensions between Tuareg and Peul to recruit former members of the officially demobilised Nigerien Peul militia.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 4",
+      "source_id": "TSCH23",
+      "ambiguity_note": "External jihadist group (MUJAO) exploiting local tensions to recruit local actors is a clear spillover effect leading to elite/militia splitting.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0007",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "For the mostly young, male cattle herders from northern Tillabéri who joined MUJAO, the jihadist idea was however insignificant [...] Rather, they saw their participation in the armed conflict in northern Mali as an opportunity to strengthen their position in the decades-old conflict with Malian Daoussahak Tuareg and to better protect themselves and their families from violent attacks.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 4-5",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Joining an external group to obtain protection (security provision) is a form of governance substitution.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0008",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "In 2016, in the face of increasing insecurity, villagers in the Torodi department expressed a desire to form self-defence groups similar to the ‘Koglweogo’ [...] in order to be able to defend themselves against the violence of the criminal gangs. Their cause was supported by local elites.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 5",
+      "source_id": "TSCH23",
+      "ambiguity_note": "Local elites supporting the creation of self-defense groups for protection (security provision) constitutes a transition from elite splitting/co-optation to governance substitution.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0009",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "When the Islamist groups were driven out of northern Mali by the French military operation Serval in January 2013, MUJAO leader al-Sahrawi retreated from Gao to the areas along the Malian-Nigerien border. Through his alliance with the former Nigerien Peul militiamen, his organisation, now called ISGS, was able to successfully establish itself as a violent actor in northern Tillabéri.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 5",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0010",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "both groups succeeded in establishing themselves as an alternative force of order in some areas, even without a permanent stationary presence, and thus in bringing the local population under their control. By mobilising various local conflict actors and intervening in local conflict dynamics, both ISGS and JNIM were able to generate legitimacy among parts of the population",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 7",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0011",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "Promises of protection in an increasingly violent environment were of great importance.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 7",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0012",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "For some Peul from northern Tillabéri, the lack of state security guarantees made a liaison with al-Sahrawi appear to be the only way to protect themselves from attacks.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 7",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0013",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "A key event in this regard was the attack by armed Tuareg on a Peul village in northern Tillabéri in February 2014, during which state security forces did not intervene despite the villagers’ request for help. Unilateral arrests of Peul following the fighting strengthened the perception of state repression and justified the decision of some Peul members to use armed force ‘against the interests of the Nigerien state’.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0014",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "the absence of state security guarantees and the experiences of violence and discrimination not only helped ISGS in northern Tillabéri to mobilise combatants and supporters and gain a certain degree of support for attacks against state institutions. Indeed, they also enabled the group to exercise political authority and social control at the local level by promising security to the population on condition of collaboration and an acceptance of certain rules.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 8",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0015",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "The government can’t protect us. That’s why we collaborate with the jihadists (...) When we need protection, we call on the jihadists. This is how we survive here",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0016",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "JNIM succeeded in establishing itself as a guardian of order in the informal and illegal economies in South Tillabéri, which are characterised by competition and conflict, through the ‘jihadisation of bandits’",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0017",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "JNIM-affiliated groups not only generated lucrative income from the gold mines but they also took advantage of the anarchic and conflict-laden organisation of the mines to gain acceptance and legitimacy among workers and traders as new protective power.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0018",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "In addition to the propagation of religiously based values and rules, tax collection and Sharia-based jurisprudence also played a central role in the rise of JNIM.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md, p. 9",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0019",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "ISGS and JNIM not only offered protection and firepower to the different actors, but both groups were also able to build on the population’s violent revolt against political and social elites to legitimise their authority. Particularly in the area of conflict regulation and the administration of justice, the practices of the jihadist organisations often corresponded more to the needs of rural populations than state or traditional mechanisms.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md: 11",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0020",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The jurisdiction of Sharia-based mobile courts was perceived to be impartial and prompt, unlike the state-led judiciary. While local land rights commissions often took years to process a dispute, the establishment of timely, informal decisions and the direct execution of punishments by JNIM and ISGS was welcomed by parts of the population.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md: 11",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0021",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "ISGS and JNIM not only offered protection and firepower to the different actors, but both groups were also able to build on the population’s violent revolt against political and social elites to legitimise their authority. Particularly in the area of conflict regulation and the administration of justice, the practices of the jihadist organisations often corresponded more to the needs of rural populations than state or traditional mechanisms. Of particular importance was their approach to land disputes, gang crime and organised cattle theft. The jurisdiction of Sharia-based mobile courts was perceived to be impartial and prompt, unlike the state-led judiciary.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md:11",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0022",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "In the area around the rural commune of Bankilaré, for example, young men from the lower castes of the Tuareg are said to have joined jihadist groups to revolt against their perceived enslavement. Heavily armed, they returned to their villages where their violence was directed toward the local aristocracy. In subsequent negotiations, one of the central demands of the insurgents was to occupy key positions in the local administration.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md:11",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0023",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The genesis of ISSP and JNIM in Niger show in this regard the importance of resource conflicts, political and social exclusion, and the lack of state security guarantees.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md:13",
+      "source_id": "TSCH23",
+      "ambiguity_note": "The text links political and social exclusion (selective allocation/exclusion) and lack of security guarantees to the genesis of jihadist groups, which implies a loss of state legitimacy (legitimacy erosion) as a necessary condition for their mobilization success.",
+      "verified_by_human": false
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "source_document": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md",
+  "evidences": [
+    {
+      "evidence_id": "IOCC24-0001",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "Modibo Keita’s socialist government (1960–68) refused to recognise any formal role for customary authorities – not only from the North. Simultaneously, the regime implemented a policy of administrative centralisation and cultural homogenisation which furthered the Tuaregs’ grievances and refusal to be integrated within this institutional system.",
+      "source_citation": "Iocchi & Baldaro 2024, p. 2434",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0002",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "When defining the institutional architecture of the new Malian state, Modibo Keita’s socialist government (1960–68) refused to recognise any formal role for customary authorities – not only from the North. Simultaneously, the regime implemented a policy of administrative centralisation and cultural homogenisation which furthered the Tuaregs’ grievances and refusal to be integrated within this institutional system",
+      "source_citation": "Baldaro and Raineri 2020; Iocchi & Baldaro 2024, p. 2434",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Historischer Vorbeleg zur institutionellen Ausgrenzung und Entstehung von Missstimmungen.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0003",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "First, between 2000 and 2005 two new development-focused institutional bodies were created, the ANICT and the AdNM... appointed as the heads of the two organisations, with the formal mandate of furthering the development and public services in the North. As official figures have demonstrated, the two agencies never fulfilled their mandate, rather working as tools of patronage politics aiming to intercept segments of northern elites.",
+      "source_citation": "Bergamaschi 2014; Iocchi & Baldaro 2024, pp. 2435-2436",
+      "source_id": "IOCC24",
+      "ambiguity_note": "Belegt die Verwendung von Entwicklungs- und Dienstleistungsmandaten zur Patronage und Elitenkooptation.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0004",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "The first dimension is clearly visible in the strategy pursued by the government thereafter to manage and (selectively) employ violence. As the attempt to stop the rebellion in 1991–92 had limited success, the Bamako government inaugurated the so-called ‘militiarisation phase’ of its counterinsurgency ... supporting the creation of an ethnic-based militia – the Ganda Koy – thought to act as an hors-la-loi proxy of the central state in the North. This choice determined the way Bamako would try to deal with its Northern question in subsequent decades. Furthering ethnic conflicts was part of a wider attempt to fragment and disrupt Northern societies and regulatory systems to better control them. This objective was supposed to be obtained through the cooptation of cooperative local authorities, the manipulation of Northern political order and hierarchies, and resorting to violence when needed.",
+      "source_citation": "Iocchi & Baldaro (2024), p. 2436",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0005",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "2_Legitimitaetserosion",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "On the one hand, by mixing cooptation and violence, the new democratic regime in Bamako tried to fragment Northern sociopolitical arrangements to disrupt their autonomy and capacity to organise. On the other hand, informal authorities started to become ‘trapped’ in a dynamic of competition, which would henceforth characterise the local system of governance.",
+      "source_citation": "Iocchi & Baldaro (2024), p. 2436",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0006",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "First, between 2000 and 2005 two new development-focused institutional bodies were created, the ANICT and the AdNM. Mohamed ag Erlaf and Mohamed ag Mahmoud ... were appointed as the heads of the two organisations, with the formal mandate of furthering the development and public services in the North. As official figures have demonstrated, the two agencies never fulfilled their mandate, rather working as tools of patronage politics aiming to intercept ‘segments of northern elites’.",
+      "source_citation": "Iocchi & Baldaro (2024), p. 2436",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0007",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The consequences of these dynamics of fragmentation and political disordering dramatically materialised on the occasion of a new Tuareg insurgency in 2006. ... The rebellion showed how the fragmentation of political order and social linkages had finally limited the capacity and/or the will of power brokers to project stability in the North. While old clients of the regime had partially lost their legitimacy and capacity to rule and pacify local communities, state-sponsored brokers of recent fortune were mostly pursuing agendas that prioritised the protection and control of drug trafficking.",
+      "source_citation": "Iocchi & Baldaro (2024), p. 2437",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0008",
+      "case_unit": "Zentralmali",
+      "phase": "2017-2020",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "As recognised by the uN Panel of Experts on Mali, after 2012 Ibrahim Boubacar Keita’s regime approached the crisis in the North by trying to manipulate Northern groups and political-military coalitions, to fragment and weaken them. This choice, coupled with the enduring impact of drug trafficking on economic regulation, reiterated and amplified the dysfunctions that had emerged over the two previous decades.",
+      "source_citation": "Iocchi & Baldaro (2024), p. 2438",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0009",
+      "case_unit": "Zentralmali",
+      "phase": "2017-2020",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "As recognised by the uN Panel of Experts on Mali (uN Security Council 2020), after 2012 Ibrahim Boubacar Keita (IBK)’s regime (2013–2020) approached the crisis in the North by trying to manipulate Northern groups and political-military coalitions, to fragment and weaken them. This choice, coupled with the enduring impact of drug trafficking on economic regulation, reiterated and amplified the dysfunctions that had emerged over the two previous decades.",
+      "source_citation": "Iocchi & Baldaro 2024, p. 2438",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0010",
+      "case_unit": "Diffa",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The Accords envisaged a process of gradual decentralisation of powers, ensuring a nominal regional autonomy for the North, the cooptation of prominent rebel leaders in state positions, and the formalisation of a ddR process. [...] based on Indigenous forms of conflict-resolution and on the enhanced role of informal institutions in driving the demobilisation of combatants and their integration into the state apparatus.",
+      "source_citation": "Iocchi & Baldaro 2024, pp. 2438-2439",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0011",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "Saley gained considerable wealth from the Tchibarakaten site, delivering sought-after services in an otherwise hard-to-reach and inhospitable area, drawing in his support key state and party representatives...",
+      "source_citation": "Iocchi and Baldaro 2024, 2441",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0012",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "In Mali, on the other hand, post-conflict reforms mostly aimed at segmenting the former rebel front and weakening the authority of power brokers, limiting access to Bamako’s institutions to only a faction of them. However, in both Niger and Mali, the new administrative settlements were far from satisfying, as compliance mechanisms by both factions were slow to work, while the ‘neo-patrimonial pact’ benefitted only a tiny portion of Tuareg societies.",
+      "source_citation": "Iocchi & Baldaro 2024, pp. 2442-2443",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0013",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In Mali, on the other hand, before and after 2012, the wealth generated by trafficking primarily reinforced a multilevel system of predation and corruption that lacked viable mechanisms of redistribution, which finally led to the collapse of any equilibrium.",
+      "source_citation": "Iocchi & Baldaro 2024, p. 2443",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    }
+  ]
+}

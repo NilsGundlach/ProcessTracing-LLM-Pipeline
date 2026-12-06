@@ -1,0 +1,121 @@
+{
+  "project_name": "sahel_mv1_study",
+  "schema_version": "2.0.0",
+  "prompt_context": "Untersucht Mali und Niger (2012-2020): Stützen empirische Prozessbelege H1 (endogenes neopatrimoniales Defizit -> Legitimitätserosion -> Elitenspaltung -> Governance-Substitution [Schutz, Schlichtung, Zakat] -> Gewaltkonkurrenz) oder H2 (exogener Spillover aus Nachbarstaaten)? Richte 'phase' strikt nach dem beschriebenen historischen Ereigniszeitraum.",
+  "case_units": [
+    "Zentralmali",
+    "Tillaberi",
+    "Diffa",
+    "Andere_Region_Kontext"
+  ],
+  "target_case_units": [
+    "Zentralmali",
+    "Tillaberi",
+    "Diffa"
+  ],
+  "phases": [
+    "2012-2016",
+    "2017-2020",
+    "Vorzeitraum_vor_2012",
+    "Nachzeitraum_ab_2021"
+  ],
+  "target_phases": [
+    "2012-2016",
+    "2017-2020"
+  ],
+  "process_nodes": [
+    "1_Selektive_Allokation",
+    "2_Legitimitaetserosion",
+    "3_Elitenkooptation_Spaltung",
+    "4_Governance_Substitution",
+    "5_Territoriale_Gewaltkonkurrenz",
+    "H2_Exogener_Spillover"
+  ],
+  "allowed_edges": [
+    ["1_Selektive_Allokation", "2_Legitimitaetserosion"],
+    ["2_Legitimitaetserosion", "3_Elitenkooptation_Spaltung"],
+    ["3_Elitenkooptation_Spaltung", "4_Governance_Substitution"],
+    ["4_Governance_Substitution", "5_Territoriale_Gewaltkonkurrenz"],
+    ["H2_Exogener_Spillover", "3_Elitenkooptation_Spaltung"],
+    ["H2_Exogener_Spillover", "4_Governance_Substitution"],
+    ["H2_Exogener_Spillover", "5_Territoriale_Gewaltkonkurrenz"]
+  ],
+  "coding_rules": {
+    "hoop_edges": [
+      ["1_Selektive_Allokation", "2_Legitimitaetserosion"]
+    ],
+    "smoking_gun_edges": [
+      ["3_Elitenkooptation_Spaltung", "4_Governance_Substitution"]
+    ],
+    "required_flags": [
+      {
+        "name": "governance_not_violence",
+        "edges": [
+          ["3_Elitenkooptation_Spaltung", "4_Governance_Substitution"],
+          ["4_Governance_Substitution", "5_Territoriale_Gewaltkonkurrenz"],
+          ["H2_Exogener_Spillover", "4_Governance_Substitution"]
+        ]
+      }
+    ],
+    "incompatible_directions": [
+      {
+        "source_node": "H2_Exogener_Spillover",
+        "forbidden_direction": "stuetzt_H1"
+      }
+    ],
+    "no_conflation_note": "Codiere 4_Governance_Substitution nur bei Schutz, Schlichtung oder Zakat-Abgaben (rule_flag_checked=true), niemals bei reinen Kampfhandlungen."
+  },
+  "bayesian": {
+    "hypotheses": ["H1_rein", "H2_rein", "H1xH2_interaktion"],
+    "prior": {
+      "H1_rein": 0.3333333333333333,
+      "H2_rein": 0.3333333333333333,
+      "H1xH2_interaktion": 0.3333333333333333
+    },
+    "gamma_within_study": 0.50,
+    "likelihoods": {
+      "Smoking_Gun|stuetzt_H1": {"H1_rein": 0.85, "H2_rein": 0.15, "H1xH2_interaktion": 0.75},
+      "Hoop|stuetzt_H1": {"H1_rein": 0.80, "H2_rein": 0.45, "H1xH2_interaktion": 0.75},
+      "Smoking_Gun|stuetzt_H2": {"H1_rein": 0.15, "H2_rein": 0.85, "H1xH2_interaktion": 0.75},
+      "Hoop|stuetzt_H2": {"H1_rein": 0.45, "H2_rein": 0.80, "H1xH2_interaktion": 0.75},
+      "Smoking_Gun|ambivalent_oder_gegenbeleg": {"H1_rein": 0.40, "H2_rein": 0.40, "H1xH2_interaktion": 0.60},
+      "Hoop|ambivalent_oder_gegenbeleg": {"H1_rein": 0.45, "H2_rein": 0.45, "H1xH2_interaktion": 0.60}
+    },
+    "absence_rules": [
+      {
+        "name": "missing_governance_substitution",
+        "match_any": [
+          {"mechanism_direction": "stuetzt_H1", "source_node": "4_Governance_Substitution"},
+          {"mechanism_direction": "stuetzt_H1", "target_node": "4_Governance_Substitution"}
+        ],
+        "likelihoods": {"H1_rein": 0.20, "H2_rein": 0.90, "H1xH2_interaktion": 0.25}
+      },
+      {
+        "name": "missing_h2_spillover",
+        "match_any": [
+          {"mechanism_direction": "stuetzt_H2"}
+        ],
+        "likelihoods": {"H1_rein": 0.85, "H2_rein": 0.20, "H1xH2_interaktion": 0.35}
+      }
+    ]
+  },
+  "qa_settings": {
+    "pages_per_chunk": 3,
+    "overlap_pages": 1,
+    "max_chars": 24000,
+    "quote_word_overlap_threshold": 0.70,
+    "corpus_author_keywords": [
+      "Benjaminsen", "Pellerin", "Sandor", "Tschörner", "Tschoerner", "Pollichieni",
+      "Iocchi", "Baldaro", "Bleck", "Michelitch", "Craven-Matthews", "Englebert",
+      "Lierl", "Guichaoua", "Rupesinghe", "Bøås", "Strazzari", "Ziso", "Hamandishe",
+      "Raineri", "Cold-Ravnkilde", "Baudais", "Montclos", "Thurston", "Charbonneau",
+      "Olivier de Sardan"
+    ]
+  },
+  "provider_defaults": {
+    "nvidia": {"model": "minimaxai/minimax-m3.1-flash", "delay_s": 6.0, "thinking": false, "stream": true},
+    "gemini_flash": {"model": "gemini-3-flash-preview", "delay_s": 12.0, "rpd_limit": 20},
+    "gemini_lite": {"model": "gemini-3.5-flash-lite", "delay_s": 5.0, "rpd_limit": 500},
+    "gemma4": {"model": "gemma-4-31b-it", "delay_s": 18.0, "tpm_limit": 16000}
+  }
+}

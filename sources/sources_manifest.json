@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Zuordnung stabiler source_id-Schlüssel zu den auszuwertenden Quelldateien für Within-Study-Pooling und Nachvollziehbarkeit.",
+  "sources": [
+    {
+      "source_id": "TSCH23",
+      "filename": "TSCH23_Tschoerner_2023_Tillaberi.md",
+      "citation_short": "Tschörner (2023)",
+      "full_citation": "Tschörner, L. (2023): Jihadism as a Driver of Local Conflicts: Examining Non-State Violent Orders in Tillabéri, Niger. Megatrends Afrika Working Paper 06, July 2023, Berlin (SWP).",
+      "year": 2023,
+      "chunks": 8,
+      "primary_case_focus": "Tillaberi"
+    },
+    {
+      "source_id": "POLL21",
+      "filename": "POLL21_Pollichieni_2021_JNIM_Mali.md",
+      "citation_short": "Pollichieni (2021)",
+      "full_citation": "Pollichieni, L. (2021): A case of violent corruption: JNIM’s insurgency in Mali (2017–2019). In: Small Wars & Insurgencies, 32(7), S. 1092–1116, DOI: 10.1080/09592318.2021.1902630.",
+      "year": 2021,
+      "chunks": 10,
+      "primary_case_focus": "Zentralmali / Kontext"
+    },
+    {
+      "source_id": "BENJ19",
+      "filename": "BENJ19_Benjaminsen_Ba_2019_Pastoralists_Mali.md",
+      "citation_short": "Benjaminsen & Ba (2019)",
+      "full_citation": "Benjaminsen, T. A., & Ba, B. (2019): Why do pastoralists in Mali join jihadist groups? A political ecological explanation. In: The Journal of Peasant Studies, 46(1), S. 1–20, DOI: 10.1080/03066150.2018.1474457.",
+      "year": 2019,
+      "chunks": 9,
+      "primary_case_focus": "Zentralmali"
+    },
+    {
+      "source_id": "IOCC24",
+      "filename": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md",
+      "citation_short": "Iocchi & Baldaro (2024)",
+      "full_citation": "Iocchi, A., & Baldaro, E. (2024): Informality and insecurity in the Sahel: unravelling the hybrid political orders of Northern Mali and Northern Niger. In: Third World Quarterly, 45(17–18), S. 2430–2447, DOI: 10.1080/01436597.2024.2341917.",
+      "year": 2024,
+      "chunks": 7,
+      "primary_case_focus": "Zentralmali / Kontext"
+    }
+  ]
+}
