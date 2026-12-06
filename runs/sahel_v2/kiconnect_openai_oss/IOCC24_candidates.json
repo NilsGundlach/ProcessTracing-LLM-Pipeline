@@ -1,0 +1,197 @@
+{
+  "source_document": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md",
+  "evidences": [
+    {
+      "evidence_id": "IOCC24-0001",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "Modibo Keita’s socialist government (1960–68) refused to recognise any formal role for customary authorities – not only from the North. Simultaneously, the regime implemented a policy of administrative centralisation and cultural homogenisation which furthered the Tuaregs’ grievances and refusal to be integrated within this institutional system. Consequently, no mechanisms of (formal or informal) cooptation or conflict-settlement between central authorities and the Tuareg community were created, and the relations between Bamako and its North rapidly evolved towards violence, as demonstrated by the first Tuareg rebellion in 1963.",
+      "source_citation": "Originalseite 2434",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0002",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "Modibo Keita’s socialist government (1960–68) refused to recognise any formal role for customary authorities – not only from the North. Consequently, no mechanisms of (formal or informal) cooptation or conflict‑settlement between central authorities and the Tuareg community were created, and the relations between Bamako and its North rapidly evolved towards violence, as demonstrated by the first Tuareg rebellion in 1963.",
+      "source_citation": "Originalseite 2434",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0003",
+      "case_unit": "Zentralmali",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "The government inaugurated the ‘militiarisation phase’ of its counterinsurgency, supporting the creation of an ethnic‑based militia – the Ganda Koy – thought to act as a proxy of the central state in the North. This choice determined the way Bamako would try to deal with its Northern question … Furthering ethnic conflicts was part of a wider attempt to fragment and disrupt Northern societies and regulatory systems to better control them.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, p. 2436",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0004",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "The manipulative and neopatrimonial approach pursued by the regime indirectly weakened local clients and failed to identify alternative local agents. State‑sponsored brokers of recent fortune were mostly pursuing agendas that prioritised the protection and control of drug trafficking, which in turn generated violent competition and a new phase of institutional transformation.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, p. 2438",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0005",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "the manipulative and neopatrimonial approach pursued by the regime indirectly weakened local clients and failed to identify alternative local agents.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, p. 2438",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0006",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "the state decided to condone the traffickers’ profitable business – ... establishing patronage over those activities, extracting rents, and bringing the armed power of former rebels, brokers and traffickers under its tutelage.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, p. 2440",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0007",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "the volume of this traffic has come under scrutiny since the 2011 fall of Qadhafi in Libya and the 2015 European migration crisis, encouraging increased state oversight over trafficked goods and the formal halting of transport businesses for migrants.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md, p. 2440",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0008",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "The regulatory authority of former rebels, power brokers and traffickers provided stability, assured the state outreach in peripheral areas, and set up a veritable informal institution, tasked with providing some forms of governance.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md p.2440",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0009",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "In Niger, the conflict ended with a reinforcement of patronage politics, especially with regard to the trafficking business, bringing Niamey and Tuareg elites closer and forging a pact for stability in the North based on the condoning of smuggling and profit‑sharing.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md p.2441",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0010",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "Beginning in 2016, powerful brokers like Saley, Kalaboua, as well as Sidi Mahiya or Mahmoud Bashir started to finance the Taghlamt‑n‑Aler (Caravane de Paix), a platform that plays an essential role in keeping the provisional stability that makes informal institutions especially needed.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md p.2441‑2442",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "IOCC24-0011",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Nachzeitraum_ab_2021",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "The July 2023 coup by Abdourrahmane Tchiani ... may re‑activate Tuareg trans‑border solidarity against military‑rulers, attract like‑minded Nigerien Tuareg to the fight, and broaden the confrontation.",
+      "source_citation": "IOCC24_Iocchi_Baldaro_2024_Northern_Mali_Niger.md p.2442",
+      "source_id": "IOCC24",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    }
+  ]
+}

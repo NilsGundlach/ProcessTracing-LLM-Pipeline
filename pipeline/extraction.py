@@ -77,7 +77,10 @@ def run_source_extraction(
         raise ValueError("Ausgabe, Review- oder Metadatendatei darf die Quelldatei nicht überschreiben.")
     if output_file.suffix.lower() != ".json":
         raise ValueError("Die Kandidatenausgabe muss eine .json-Datei sein.")
-    if provider not in {"nvidia", "gemini", "mistral"}:
+    p_cfg = cfg.provider_defaults.get(provider, {})
+    if provider not in {"nvidia", "gemini", "mistral", "kiconnect", "openai_compatible"} and not (
+        isinstance(p_cfg, dict) and p_cfg.get("base_url")
+    ):
         raise ValueError(f"Nicht unterstützter Provider: {provider}")
 
     text, source_pages, pages_without_text = read_source_text(input_file)
@@ -143,11 +146,13 @@ def run_source_extraction(
         effective_model = "gemini-3.5-flash-lite"
     elif effective_model is None and provider == "mistral":
         effective_model = "mistral-small-latest"
+    elif effective_model is None and provider == "kiconnect":
+        effective_model = "inferenz-mistral-small-4-119b"
     effective_model = str(effective_model or "")
     if not effective_model:
         raise ValueError(
-            "Für NVIDIA müssen Sie ein Modell mit --model oder "
-            "provider_defaults.nvidia.model in der Config angeben."
+            f"Für Provider '{provider}' müssen Sie ein Modell mit --model oder "
+            f"provider_defaults.{provider}.model in der Config angeben."
         )
     if delay_s is None:
         delay_s = float(provider_settings.get("delay_s", 0.0))

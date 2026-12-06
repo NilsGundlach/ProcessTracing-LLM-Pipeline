@@ -1,0 +1,39 @@
+{
+  "source_document": "POLL21_Pollichieni_2021_JNIM_Mali.md",
+  "evidences": [
+    {
+      "evidence_id": "POLL21-0001",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "the increase in violence against civilians is also related to the expansion of the group’s activities outside Mali (more specifically in Burkina Faso and Niger)",
+      "source_citation": "Pollicieni 2021, p.1105",
+      "source_id": "POLL21",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0002",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "Vorzeitraum_vor_2012",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "According to the author the GSPC ... decided to adopt a more flexible posture on the issues of takfir and creed to avoid the alienation of popular support during the Algerian civil war of the 1990s.",
+      "source_citation": "Pollichieni 2021, p.1110",
+      "source_id": "POLL21",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    }
+  ]
+}

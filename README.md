@@ -14,7 +14,7 @@ Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbar
    - `pipeline/`: Wiederverwendbare Module für Konfiguration, Datenmodelle, Markdown-/PDF-Einlesen, Chunking, LLM-Extraktion, QA, Bayes-Auswertung und Intercoder-Vergleich.
    - `tests/`: Automatisierte `unittest`-Suite (`python -m unittest discover -s tests -v`) für Schema-Invarianten, dynamische `enum`-Schemas, Zitat-Checks, Multi-Coder-Merge und Bayes-Normierung ($\sum P(M_k) = 1$). GitHub Actions führt die Suite auf Python 3.10/3.13 unter Linux und Windows sowie Ruff-Prüfungen aus.
 2. **Dependency Inversion (Provider-Abstraktion)**
-   - Die Extraktions-CLI unterstützt Gemini (inkl. Gemma), NVIDIA NIM und Mistral mit dynamischen JSON-Schema-`enum`s, Retry-/Backoff-Verhalten (429/503/Timeouts) und lokalem PDF-Textimport via `pypdf`.
+   - Die Extraktions-CLI unterstützt Gemini (inkl. Gemma), NVIDIA NIM, Mistral sowie OpenAI-kompatible Hochschul-/Gateway-APIs (`kiconnect`, `openai_compatible`) mit dynamischen JSON-Schema-`enum`s, Retry-/Backoff-Verhalten (429/503/Timeouts) und lokalem PDF-Textimport via `pypdf`.
 3. **Reproduzierbarkeit & Provenance**
    - Checkpoints speichern SHA-256-Fingerprints von Config und Chunk; Extraktions-Metadaten enthalten SHA-256-Fingerprints von Quelle und Config sowie Provider, Modell und Prompt-Version.
 4. **Idempotenz & Human-in-the-Loop-Gate**
@@ -35,7 +35,7 @@ Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbar
 
 ## Referenzbeispiel
 
-Unter `config/sahel_study.json` und `runs/sahel_v2/` liegt ein vollständiger 3-Modell-Referenzlauf (`gemini-3.5-flash-lite`, `gemma-4-31b-it`, `minimaxai/minimax-m3.1-flash`) inklusive `>= 2/3`-Quorum-Merge und `--sensitivity`-Auswertung vor.
+Unter `config/sahel_study.json` und `runs/sahel_v2/` liegen Referenzläufe sowohl über externe Provider (`gemini-3.5-flash-lite`, `gemma-4-31b-it`, `minimaxai/minimax-m3.1-flash`) als auch als reproduzierbare **Hochschul-Variante über KI:connect NRW (`--provider kiconnect`: `Open AI OSS kreativ student`, `Qwen38.S`, `inferenz-mistral-small-4-119b`)** inklusive `>= 2/3`-Quorum-Merge und `--sensitivity`-Auswertung vor.
 
 ## Projektkonfiguration
 

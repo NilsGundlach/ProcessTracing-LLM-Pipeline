@@ -1,0 +1,107 @@
+{
+  "source_document": "TSCH23_Tschoerner_2023_Tillaberi.md",
+  "evidences": [
+    {
+      "evidence_id": "TSCH23-0001",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "Local conflicts over political representation, resource use and control of informal mining areas offered transnational jihadist organisations fertile grounds to locally recruit fighters and open up new territories for their claims to power, which intensified violent competition in the region.",
+      "source_citation": "Tschoerner 2023, Tillabéri section, page 3",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0002",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "When the Islamist groups were driven out of northern Mali by the French military operation Serval in January 2013, MUJAO leader al‑Sahrawi retreated ... In 2015, he declared his armed group’s affiliation to the Islamic State ... establishing ISGS in northern Tillabéri.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md page 5",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0003",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "In 2016, villagers in the Torodi department expressed a desire to form self‑defence groups similar to the ‘Koglweogo’ ... Their cause was supported by local elites.",
+      "source_citation": "TSCH23_Tschoerner_2023_Tillaberi.md page 5",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0004",
+      "case_unit": "Tillaberi",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "the collaboration of France and Niger with the Malian Tuareg militias MSA and GATIA in 2017 and 2018 exacerbated social tensions in northern Tillabéri and fuelled the radicalisation and recruitment of Peul into the ranks of jihadist groups.",
+      "source_citation": "Tschoerner 2023, p.8",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0005",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "ISGS and JNIM not only offered protection and firepower to the different actors, but both groups were also able to build on the population’s violent revolt against political and social elites to legitimise their authority.",
+      "source_citation": "Tschoerner 2023, pp. 11‑12",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "TSCH23-0006",
+      "case_unit": "Tillaberi",
+      "phase": "2012-2016",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "3_Elitenkooptation_Spaltung",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H2",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "younger Peul and Gourmantché have become increasingly radicalised over the last decade due to the influence of external preachers and charitable organisations from the Gulf States",
+      "source_citation": "Tschoerner 2023, pp. 11‑12",
+      "source_id": "TSCH23",
+      "ambiguity_note": null,
+      "verified_by_human": false
+    }
+  ]
+}

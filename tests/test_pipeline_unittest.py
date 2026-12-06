@@ -633,6 +633,26 @@ class TestProcessTracingPipeline(unittest.TestCase):
 
             self.assertEqual(manifest.read_text(encoding="utf-8"), original_content)
 
+    def test_kiconnect_openai_compatible_provider_uses_env_endpoint(self):
+        from pipeline.llm_client import extract_with_retry
+
+        dummy_batch = CaseExtractionBatch(source_document="DOC1", evidences=[])
+        with patch.dict(
+            os.environ,
+            {
+                "KICONNECT_BASE_URL": "https://example.invalid/api/v1",
+                "KICONNECT_API_KEY": "test-key",
+            },
+            clear=False,
+        ):
+            with patch("pipeline.llm_client._call_openai_compatible", return_value=dummy_batch) as mock_call:
+                res = extract_with_retry(self.cfg, "Sample excerpt.", "DOC1", provider="kiconnect")
+        self.assertEqual(res.evidences, [])
+        mock_call.assert_called_once()
+        args, _ = mock_call.call_args
+        self.assertEqual(args[3], "https://example.invalid/api/v1/chat/completions")
+        self.assertEqual(args[5], "inferenz-mistral-small-4-119b")
+
 
 if __name__ == "__main__":
     unittest.main()

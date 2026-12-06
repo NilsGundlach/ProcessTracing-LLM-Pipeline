@@ -1,0 +1,11 @@
+{
+  "project_name": "sahel_mv1_study",
+  "schema_version": "2.0.0",
+  "provider": "kiconnect",
+  "model": "Open AI OSS kreativ student",
+  "source_id": "IOCC24",
+  "source_sha256": "5be9a4da0fc7a5606c07d72af1f11c9362202f0190083152d4fca7ce513072c7",
+  "config_sha256": "2c4a884f3eb3d3feb897beff6b84d493eafe6f16cbaacf1dd93ed584f079ae9a",
+  "prompt_version": "policy-tracing-extract-v1",
+  "generated_at_utc": "2026-12-06T18:18:14.654656+00:00"
+}

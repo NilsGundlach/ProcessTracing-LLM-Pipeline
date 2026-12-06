@@ -161,6 +161,7 @@ def _call_openai_compatible(
     use_response_format: bool = True,
     max_tokens: int = 8192,
     timeout: int = 120,
+    chat_template_kwargs: Optional[dict] = None,
 ) -> CaseExtractionBatch:
     schema_str = json.dumps(build_json_schema_from_config(cfg), ensure_ascii=False)
     full_prompt = prompt + f"\n\nAntworte ausschließlich als valides JSON gemäß diesem Schema:\n{schema_str}"
@@ -174,7 +175,9 @@ def _call_openai_compatible(
         payload["response_format"] = {"type": "json_object"}
     if stream:
         payload["stream"] = True
-    if no_thinking:
+    if chat_template_kwargs:
+        payload["chat_template_kwargs"] = chat_template_kwargs
+    elif no_thinking:
         payload["chat_template_kwargs"] = {"thinking": False}
 
     req = urllib.request.Request(
@@ -253,6 +256,43 @@ def extract_with_retry(
                     prompt, source_document, cfg,
                     "https://api.mistral.ai/v1/chat/completions",
                     key, model or "mistral-small-latest", stream=False, no_thinking=False,
+                )
+            p_cfg = cfg.provider_defaults.get(provider, {})
+            if provider in ("kiconnect", "openai_compatible") or (isinstance(p_cfg, dict) and p_cfg.get("base_url")):
+                if provider == "kiconnect":
+                    base_url = p_cfg.get("base_url") or os.environ.get("KICONNECT_BASE_URL", "")
+                    key_env = p_cfg.get("api_key_env") or "KICONNECT_API_KEY"
+                    default_model = p_cfg.get("model") or "inferenz-mistral-small-4-119b"
+                else:
+                    base_url = p_cfg.get("base_url") or os.environ.get("OPENAI_BASE_URL") or os.environ.get("KICONNECT_BASE_URL", "")
+                    key_env = p_cfg.get("api_key_env") or ("OPENAI_API_KEY" if os.environ.get("OPENAI_API_KEY") else "KICONNECT_API_KEY")
+                    default_model = p_cfg.get("model") or ""
+                if not base_url:
+                    raise RuntimeError(f"Base-URL für Provider '{provider}' nicht gesetzt.")
+                key = os.environ.get(key_env, "")
+                if not key:
+                    raise RuntimeError(f"{key_env} nicht gesetzt.")
+                chosen_model = model or default_model
+                if not chosen_model:
+                    raise RuntimeError(f"Kein Modell für Provider '{provider}' angegeben.")
+                endpoint = base_url.rstrip("/")
+                if not endpoint.endswith("/chat/completions"):
+                    endpoint = f"{endpoint}/chat/completions"
+                is_qwen = "qwen" in chosen_model.lower()
+                template_kwargs = p_cfg.get("chat_template_kwargs")
+                if template_kwargs is None and is_qwen:
+                    template_kwargs = {"enable_thinking": False}
+                return _call_openai_compatible(
+                    prompt,
+                    source_document,
+                    cfg,
+                    endpoint,
+                    key,
+                    chosen_model,
+                    stream=bool(p_cfg.get("stream", is_qwen)),
+                    no_thinking=bool(p_cfg.get("thinking") is False),
+                    use_response_format=bool(p_cfg.get("use_response_format", not is_qwen)),
+                    chat_template_kwargs=template_kwargs,
                 )
             raise ValueError(f"Unbekannter Provider: {provider}")
         except urllib.error.HTTPError as exc:

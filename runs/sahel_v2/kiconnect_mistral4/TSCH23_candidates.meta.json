@@ -1,0 +1,11 @@
+{
+  "project_name": "sahel_mv1_study",
+  "schema_version": "2.0.0",
+  "provider": "kiconnect",
+  "model": "inferenz-mistral-small-4-119b",
+  "source_id": "TSCH23",
+  "source_sha256": "7e739eb79f1eec5cab73cb26f584d04fde3ab76a6b63a3c88a2db8248b2f9464",
+  "config_sha256": "2c4a884f3eb3d3feb897beff6b84d493eafe6f16cbaacf1dd93ed584f079ae9a",
+  "prompt_version": "policy-tracing-extract-v1",
+  "generated_at_utc": "2026-12-06T18:08:23.282116+00:00"
+}

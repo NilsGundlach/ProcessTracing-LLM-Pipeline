@@ -1,0 +1,11 @@
+{
+  "project_name": "sahel_mv1_study",
+  "schema_version": "2.0.0",
+  "provider": "kiconnect",
+  "model": "inferenz-mistral-small-4-119b",
+  "source_id": "POLL21",
+  "source_sha256": "691956869da8cf43457dacf2d220d5422d8d8ca5902e04feeec5628dae74a608",
+  "config_sha256": "2c4a884f3eb3d3feb897beff6b84d493eafe6f16cbaacf1dd93ed584f079ae9a",
+  "prompt_version": "policy-tracing-extract-v1",
+  "generated_at_utc": "2026-12-06T18:11:35.256023+00:00"
+}

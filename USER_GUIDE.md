@@ -51,6 +51,8 @@ Copy-Item .env.example .env
 | `nvidia` | `NVIDIA_API_KEY` |
 | `gemini` | `GEMINI_API_KEY` |
 | `mistral` | `MISTRAL_API_KEY` |
+| `kiconnect` | `KICONNECT_BASE_URL`, `KICONNECT_API_KEY` |
+| `openai_compatible` | `OPENAI_BASE_URL`, `OPENAI_API_KEY` |
 
 Die CLI lädt `.env` beim Befehl `extract` automatisch. Die Datei ist in `.gitignore` ausgeschlossen. Bereits in Windows oder PowerShell gesetzte Umgebungsvariablen haben Vorrang. **Teilen oder committen Sie die echte `.env` niemals**; `.env.example` enthält absichtlich keine Schlüssel.
 
@@ -129,7 +131,7 @@ python cli.py --config config\mein_projekt.json extract `
   --provider gemini
 ```
 
-Unterstützte Provider sind `nvidia`, `gemini` und `mistral`. `--model` überschreibt das konfigurierte Modell (z. B. `gemma-4-31b-it` über `--provider gemini`); für NVIDIA ist ein Modell entweder hier oder unter `provider_defaults.nvidia.model` erforderlich. `--delay` setzt die Pause zwischen Anfragen. `--source-id` wird einheitlich auf alle extrahierten Belege der Quelle gesetzt, damit das Within-Study-Pooling konsistent bleibt; ohne Angabe wird sie aus dem Dateinamen abgeleitet.
+Unterstützte Provider sind `nvidia`, `gemini`, `mistral`, `kiconnect` und `openai_compatible`. `--model` überschreibt das konfigurierte Modell (z. B. `gemma-4-31b-it` über `--provider gemini` oder `inferenz-mistral-small-4-119b` über `--provider kiconnect`); für NVIDIA und `openai_compatible` ist ein Modell entweder hier oder unter `provider_defaults` erforderlich. `--delay` setzt die Pause zwischen Anfragen. `--source-id` wird einheitlich auf alle extrahierten Belege der Quelle gesetzt, damit das Within-Study-Pooling konsistent bleibt; ohne Angabe wird sie aus dem Dateinamen abgeleitet.
 
 Die extrahierten Chunks werden an den gewählten Provider übertragen. Die CLI unterstützt derzeit keinen lokalen LLM-Provider. Bei `gemini` muss das optionale SDK aus Schritt 2 installiert sein.
 
@@ -196,7 +198,7 @@ python cli.py --config config\mein_projekt.json intercoder `
   --file-b data\coder_b.json
 ```
 
-Anschließend können Sie beliebig viele Extraktions-JSONs (Quellen und/oder Modelle) mit `merge` konsolidieren. Über Textvergleich und Token-Overlap ($\ge 65\,\%$) werden identische Stellen geclustert und im erzeugten `*_review.md` priorisiert unter **`Zu klärende Kandidaten (Action Required)`** (Konflikte, Gegenbelege, Fallback-Einheiten/-Phasen, Ambiguitätsnotizen) ausgewiesen. Die Clusterbildung ist unabhängig von der Reihenfolge der Eingabedateien. Mit `--min-coders 2` aktivieren Sie ein Quorum, sodass nur Stellen übernommen werden, die von mindestens zwei unabhängigen Codern erkannt wurden. `--quote-similarity` muss zwischen 0 und 1 und `--min-coders` mindestens 1 liegen. Die JSON-Ausgabe und der Review-Bericht dürfen keine der Eingabedateien überschreiben:
+Anschließend können Sie beliebig viele Extraktions-JSONs (Quellen und/oder Modelle) mit `merge` konsolidieren. Empfohlen wird ein heterogenes Ensemble aus mindestens einem **High-Precision**-Modell (z. B. `Qwen38.S`, `Open AI OSS`, `gemma-4-31b-it`, `gemini-3.5-flash-lite`) und einem **High-Recall**-Modell (z. B. `inferenz-mistral-small-4-119b`, `minimax-m3.1-flash`) – z. B. vollständig über den Hochschul-Endpoint `--provider kiconnect` reproduzierbar. Über Textvergleich und Token-Overlap ($\ge 65\,\%$) werden identische Stellen geclustert und im erzeugten `*_review.md` priorisiert unter **`Zu klärende Kandidaten (Action Required)`** (Konflikte, Gegenbelege, Fallback-Einheiten/-Phasen, Ambiguitätsnotizen) ausgewiesen. Die Clusterbildung ist unabhängig von der Reihenfolge der Eingabedateien. Mit `--min-coders 2` aktivieren Sie ein Quorum, sodass nur Stellen übernommen werden, die von mindestens zwei unabhängigen Codern erkannt wurden. `--quote-similarity` muss zwischen 0 und 1 und `--min-coders` mindestens 1 liegen. Die JSON-Ausgabe und der Review-Bericht dürfen keine der Eingabedateien überschreiben:
 
 ```powershell
 python cli.py --config config\mein_projekt.json merge `

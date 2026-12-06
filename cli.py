@@ -82,7 +82,11 @@ def main():
     p_ext = sub.add_parser("extract", help="Extrahiert Evidenzkandidaten aus Markdown oder PDF")
     p_ext.add_argument("--input", required=True, help="Pfad zu .md, .markdown oder textbasiertem .pdf")
     p_ext.add_argument("--output", required=True, help="Pfad für die Kandidaten-JSON")
-    p_ext.add_argument("--provider", choices=("nvidia", "gemini", "mistral"), default="nvidia")
+    p_ext.add_argument(
+        "--provider",
+        choices=("nvidia", "gemini", "mistral", "kiconnect", "openai_compatible"),
+        default="nvidia",
+    )
     p_ext.add_argument("--model", help="Optionales Modell-Override")
     p_ext.add_argument("--source-id", help="Stabile Quellen-ID für Studien-Pooling")
     p_ext.add_argument("--delay", type=float, help="Pause zwischen API-Anfragen in Sekunden")

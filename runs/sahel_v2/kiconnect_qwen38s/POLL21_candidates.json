@@ -1,0 +1,93 @@
+{
+  "source_document": "POLL21_Pollichieni_2021_JNIM_Mali.md",
+  "evidences": [
+    {
+      "evidence_id": "POLL21-0001",
+      "case_unit": "Zentralmali",
+      "phase": "2012-2016",
+      "source_node": "1_Selektive_Allokation",
+      "target_node": "2_Legitimitaetserosion",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {},
+      "rule_flag_checked": false,
+      "evidence_quote": "In the case of Mali, this has been evident and widespread even before the beginning of the civil war in 2012. Considering for instance the corruption perceptions index provided by Transparency International, between 2012 and 2019 Mali has constantly oscillated between a 29 score at its lowest (in 2019) and a 35 one at its highest (in 2015).",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, p. 1102",
+      "source_id": "POLL21",
+      "ambiguity_note": "Der Text beschreibt Korruption als präexistente Bedingung ('pre-existent level of corruption'), die die Implementierung von 'violent corruption' ermöglicht. Dies wird als notwendige Strukturbedingung (Hoop) für die Erosion der staatlichen Legitimität durch selektive Allokation/Korruption interpretiert.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0002",
+      "case_unit": "Zentralmali",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Smoking_Gun",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In August 2017 for instance, some members of the government-backed militia of the Mouvement Populaire pour le Salut D’Azawad (MPSA) left their checkpoint in Nibkit, near Timbuktu, after the local JNIM commanders released a letter threatening them. This case shows how JNIM’s credibility to harm law enforcement and pro-government militias was so high as to induce some of them to avoid implementing the rule of law or to tackle the organisation.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, p. 1104",
+      "source_id": "POLL21",
+      "ambiguity_note": "Der Beleg beschreibt, wie JNIM durch Drohungen (Teil der Governance-Substitution/Parallelstruktur) staatliche Akteure (MPSA) dazu bringt, ihre Sicherheitsaufgaben (Regel der Rechtsstaatlichkeit) aufzugeben. Dies belegt die Kausalität von der etablierten Parallelmacht (4) zur territorialen Gewaltkonkurrenz/Verdrängung staatlicher Gewalt (5). Die 'governance_not_violence' Flag ist gesetzt, da der Mechanismus hier die *Verhinderung* staatlicher Governance durch Intimidation ist, nicht die Durchführung von Schutz/Schlichtung durch JNIM selbst, aber die Kante 4->5 erfordert das Flag gemäß Regel 6.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0003",
+      "case_unit": "Zentralmali",
+      "phase": "2017-2020",
+      "source_node": "4_Governance_Substitution",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "stuetzt_H1",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "In analysing the geographical location of the attacks JNIM’s logic of violence is coincident with the one of the drug cartels observed by Lessing: it is aimed at threatening law enforcement in order to restrain the application of the rule of law in some specific areas also to protect its financial revenues linked to criminal activities.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, p. 1105",
+      "source_id": "POLL21",
+      "ambiguity_note": "Dieser Absatz fasst den Mechanismus zusammen: JNIM nutzt Gewalt, um die staatliche Rechtsdurchsetzung (Governance) in bestimmten Gebieten einzuschränken, um seine Einkünfte zu schützen. Dies stützt die Kette, dass die Parallelstruktur (4) zur territorialen Kontrolle/Konkurrenz (5) führt. Es ist ein struktureller Beleg (Hoop) für die Funktionsweise des Mechanismus.",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0004",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "H2_Exogener_Spillover",
+      "target_node": "5_Territoriale_Gewaltkonkurrenz",
+      "test_type": "Hoop",
+      "mechanism_direction": "ambivalent_oder_gegenbeleg",
+      "rule_flags": {
+        "governance_not_violence": false
+      },
+      "rule_flag_checked": false,
+      "evidence_quote": "JNIM is currently fighting a war against the local Islamic State province after a few years of non-confrontation between the two groups and consequently, the precondition theorised on the logics of violence in criminal war in cases of violent lobbying (the absence of turf wars) is missing.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, p. 1107",
+      "source_id": "POLL21",
+      "ambiguity_note": "Der Text beschreibt einen internen Konflikt (JNIM vs. ISGS) als 'turf war'. Dies ist keine direkte Belegung für H2 (exogener Spillover aus Nachbarstaaten), sondern belegt die Existenz territorialer Gewaltkonkurrenz (Node 5). Da die Kante H2->5 in der Whitelist steht, wird dies als Kontextbeleg (Hoop) für die Struktur der Gewaltkonkurrenz codiert, die nicht primär durch exogene Spillover, sondern durch interne Dynamiken getrieben ist (ambivalent/gegenbeleg für die spezifische H2-Kausalität, aber Beleg für das Phänomen Node 5).",
+      "verified_by_human": false
+    },
+    {
+      "evidence_id": "POLL21-0005",
+      "case_unit": "Andere_Region_Kontext",
+      "phase": "2017-2020",
+      "source_node": "3_Elitenkooptation_Spaltung",
+      "target_node": "4_Governance_Substitution",
+      "test_type": "Hoop",
+      "mechanism_direction": "ambivalent_oder_gegenbeleg",
+      "rule_flags": {
+        "governance_not_violence": true
+      },
+      "rule_flag_checked": true,
+      "evidence_quote": "a more pragmatic approach by the group in pursuing peace talks with communities as demonstrated by the negotiations held with local militias, and occasionally law enforcement and the military, in the Farabougu village and in the Mopti region.",
+      "source_citation": "POLL21_Pollichieni_2021_JNIM_Mali.md, p. 1106",
+      "source_id": "POLL21",
+      "ambiguity_note": "Der Text beschreibt Verhandlungen (peace talks) mit lokalen Milizen und Behörden. Dies kann als Form der Schlichtung (Mediation/Conflict Resolution) interpretiert werden, was unter 4_Governance_Substitution fällt (Regel: Schutz, Schlichtung, Zakat). Die Kante 3->4 ist in der Whitelist. Der Mechanismus ist hier nicht klar H1 (endogenes Defizit) oder H2, sondern beschreibt eine operative Anpassung der Gruppe. Da keine explizite Kausalität von Elitenspaltung zu Governance-Substitution im Sinne der Hypothesen H1/H2 belegt ist, wird 'ambivalent_oder_gegenbeleg' gewählt, da es sich um eine Beobachtung der Strategie handelt, die nicht direkt die Hypothesen stützt oder widerlegt, sondern den Zustand beschreibt. Die Regel 'governance_not_violence' ist erfüllt, da es um Verhandlungen geht, nicht um Kampfhandlungen.",
+      "verified_by_human": false
+    }
+  ]
+}
