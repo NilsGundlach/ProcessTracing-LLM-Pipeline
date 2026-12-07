@@ -1,0 +1,76 @@
+{
+  "project_name": "sahel_mv1_h3_supplement",
+  "schema_version": "2.0.0",
+  "prompt_context": "Suche AUSSCHLIESSLICH nach expliziten Belegen für H3 (staatliche Repression, Armee-Übergriffe, willkürliche Verhaftungen oder Kollektivstrafen durch Sicherheitskräfte als reaktive Mobilisierungsursache für Gewaltkonkurrenz in Mali und Niger 2012-2020). Ignoriere alle anderen Kausalketten.",
+  "case_units": [
+    "Zentralmali",
+    "Tillaberi",
+    "Diffa",
+    "Andere_Region_Kontext"
+  ],
+  "target_case_units": [
+    "Zentralmali",
+    "Tillaberi",
+    "Diffa"
+  ],
+  "phases": [
+    "2012-2016",
+    "2017-2020",
+    "Vorzeitraum_vor_2012",
+    "Nachzeitraum_ab_2021"
+  ],
+  "target_phases": [
+    "2012-2016",
+    "2017-2020"
+  ],
+  "process_nodes": [
+    "H3_Staatliche_Repression",
+    "5_Territoriale_Gewaltkonkurrenz"
+  ],
+  "allowed_edges": [
+    ["H3_Staatliche_Repression", "5_Territoriale_Gewaltkonkurrenz"]
+  ],
+  "coding_rules": {
+    "hoop_edges": [
+      ["H3_Staatliche_Repression", "5_Territoriale_Gewaltkonkurrenz"]
+    ],
+    "smoking_gun_edges": [],
+    "required_flags": [],
+    "incompatible_directions": [],
+    "no_conflation_note": "Codiere ausschließlich explizite Belege für staatliche Repression bzw. Übergriffe durch Sicherheitskräfte (Armee, Gendarmerie, Milizen im Staatsauftrag) als Auslöser reaktiver Mobilisierung (mechanism_direction='ambivalent_oder_gegenbeleg')."
+  },
+  "bayesian": {
+    "hypotheses": ["H1_rein", "H2_rein", "H1xH2_interaktion"],
+    "prior": {
+      "H1_rein": 0.3333333333333333,
+      "H2_rein": 0.3333333333333333,
+      "H1xH2_interaktion": 0.3333333333333333
+    },
+    "gamma_within_study": 0.50,
+    "likelihoods": {
+      "Smoking_Gun|ambivalent_oder_gegenbeleg": {"H1_rein": 0.40, "H2_rein": 0.40, "H1xH2_interaktion": 0.60},
+      "Hoop|ambivalent_oder_gegenbeleg": {"H1_rein": 0.45, "H2_rein": 0.45, "H1xH2_interaktion": 0.60}
+    },
+    "absence_rules": []
+  },
+  "qa_settings": {
+    "pages_per_chunk": 3,
+    "overlap_pages": 1,
+    "max_chars": 24000,
+    "quote_word_overlap_threshold": 0.55,
+    "corpus_author_keywords": [
+      "Tschörner",
+      "Pollichieni",
+      "Benjaminsen",
+      "Iocchi",
+      "Baldaro",
+      "Sandor",
+      "Pellerin",
+      "Bleck",
+      "Michelitch"
+    ]
+  },
+  "provider_defaults": {
+    "kiconnect": {"model": "inferenz-mistral-small-4-119b", "delay_s": 2.0}
+  }
+}

@@ -52,4 +52,4 @@ def read_source_text(path: str | Path) -> Tuple[str, int, List[int]]:
             f"Im PDF '{source_path.name}' wurde keine Textebene gefunden. "
             "Gescannte PDFs benötigen OCR; OCR wird derzeit nicht unterstützt."
         )
-    return "\n\n".join(page_texts), len(page_texts), pages_without_text
+    return "\n\n".join(page_texts), len(document.pages), pages_without_text

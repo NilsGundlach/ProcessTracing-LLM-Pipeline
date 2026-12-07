@@ -15,6 +15,14 @@ class AbsenceRule(BaseModel):
     def validate_rule(self):
         if not self.match_any:
             raise ValueError(f"Abwesenheitsregel '{self.name}' benötigt mindestens einen Match.")
+        for selector in self.match_any:
+            if not selector:
+                raise ValueError(f"Abwesenheitsregel '{self.name}' enthält einen leeren Match.")
+            for selected in selector.values():
+                if isinstance(selected, list) and not selected:
+                    raise ValueError(
+                        f"Abwesenheitsregel '{self.name}' enthält eine leere Match-Liste."
+                    )
         if any(not (0.0 < value <= 1.0) for value in self.likelihoods.values()):
             raise ValueError(f"Ungültige Abwesenheits-Likelihood in Regel '{self.name}'.")
         return self
@@ -110,6 +118,16 @@ class PipelineConfig(BaseModel):
             for edge in rule["edges"]:
                 if tuple(edge) not in set(self.allowed_edges):
                     raise ValueError(f"required_flag-Regel enthält unbekannte Kante: {edge}.")
+        for rule in self.coding_rules.get("edge_direction_rules", []):
+            if not rule.get("edges"):
+                raise ValueError("Jede edge_direction_rule benötigt mindestens eine Kante.")
+            if not rule.get("allowed_directions") and not rule.get("forbidden_directions"):
+                raise ValueError(
+                    "Jede edge_direction_rule benötigt 'allowed_directions' oder 'forbidden_directions'."
+                )
+            for edge in rule["edges"]:
+                if tuple(edge) not in set(self.allowed_edges):
+                    raise ValueError(f"edge_direction_rule enthält unbekannte Kante: {edge}.")
         for rule in self.bayesian.absence_rules:
             for selector in rule.match_any:
                 unknown = set(selector) - {
@@ -120,6 +138,29 @@ class PipelineConfig(BaseModel):
                         f"Abwesenheitsregel '{rule.name}' enthält unbekannte Match-Felder: "
                         f"{', '.join(sorted(unknown))}."
                     )
+                valid_values = {
+                    "case_unit": set(self.case_units),
+                    "phase": set(self.phases),
+                    "source_node": set(self.process_nodes),
+                    "target_node": set(self.process_nodes),
+                    "test_type": {
+                        key.split("|", 1)[0]
+                        for key in self.bayesian.likelihoods
+                        if "|" in key
+                    },
+                    "mechanism_direction": {
+                        key.split("|", 1)[1]
+                        for key in self.bayesian.likelihoods
+                        if "|" in key
+                    },
+                }
+                for field_name, selected in selector.items():
+                    values = selected if isinstance(selected, list) else [selected]
+                    if any(not isinstance(value, str) or value not in valid_values[field_name] for value in values):
+                        raise ValueError(
+                            f"Abwesenheitsregel '{rule.name}' enthält unbekannte Werte "
+                            f"für '{field_name}': {selected}"
+                        )
         return self
 
     @property

@@ -25,7 +25,15 @@ def _evaluate_unit(
         if e.case_unit != unit or e.phase not in cfg.target_phases:
             continue
         study_id = e.source_id or e.source_citation.split(",", 1)[0].strip()
-        key = (study_id, e.phase, e.test_type, normalize_quote(e.evidence_quote))
+        key = (
+            study_id,
+            e.phase,
+            e.source_node,
+            e.target_node,
+            e.test_type,
+            e.mechanism_direction,
+            normalize_quote(e.evidence_quote),
+        )
         lik_key = f"{e.test_type}|{e.mechanism_direction}"
         liks = b_cfg.likelihoods[lik_key]
         ll_vec = {h: math.log(liks[h]) for h in hyps}

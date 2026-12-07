@@ -29,7 +29,8 @@ def _generic_config(gamma_within_study: float = 0.5) -> dict:
             "prior": {"mechanism-a": 0.5, "mechanism-b": 0.5},
             "gamma_within_study": gamma_within_study,
             "likelihoods": {
-                "Trace|supports-a": {"mechanism-a": 0.8, "mechanism-b": 0.3}
+                "Trace|supports-a": {"mechanism-a": 0.8, "mechanism-b": 0.3},
+                "Trace|supports-b": {"mechanism-a": 0.3, "mechanism-b": 0.8},
             },
             "absence_rules": [
                 {
@@ -108,3 +109,19 @@ class TestConfigAndMath(unittest.TestCase):
         self.assertEqual(PipelineConfig.model_validate(_generic_config(1.0)).bayesian.gamma_within_study, 1.0)
         with self.assertRaises(ValidationError):
             PipelineConfig.model_validate(_generic_config(0.0))
+
+    def test_absence_rule_values_are_validated(self):
+        cfg_data = _generic_config()
+        cfg_data["bayesian"]["absence_rules"][0]["match_any"] = [
+            {"mechanism_direction": "typo-direction"}
+        ]
+        with self.assertRaisesRegex(ValueError, "unbekannte Werte"):
+            PipelineConfig.model_validate(cfg_data)
+
+    def test_empty_absence_match_lists_are_rejected(self):
+        cfg_data = _generic_config()
+        cfg_data["bayesian"]["absence_rules"][0]["match_any"] = [
+            {"mechanism_direction": []}
+        ]
+        with self.assertRaisesRegex(ValueError, "leere Match-Liste"):
+            PipelineConfig.model_validate(cfg_data)

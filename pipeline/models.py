@@ -71,6 +71,20 @@ class ProcessEvidence(BaseModel):
             raise ValueError(
                 f"Abgrenzungsregel verletzt: Für '{cfg.governance_node}' muss rule_flag_checked=True gesetzt sein."
             )
+        for rule in cfg.coding_rules.get("edge_direction_rules", []):
+            if edge in {tuple(configured_edge) for configured_edge in rule["edges"]}:
+                allowed = rule.get("allowed_directions")
+                if allowed and self.mechanism_direction not in allowed:
+                    raise ValueError(
+                        f"Logischer Widerspruch: '{self.source_node} -> {self.target_node}' "
+                        f"erlaubt nur Richtungen {allowed}, nicht '{self.mechanism_direction}'."
+                    )
+                forbidden = rule.get("forbidden_directions", [])
+                if self.mechanism_direction in forbidden:
+                    raise ValueError(
+                        f"Logischer Widerspruch: '{self.source_node} -> {self.target_node}' "
+                        f"darf nicht mit '{self.mechanism_direction}' kombiniert werden."
+                    )
         if cfg.h2_node and self.source_node == cfg.h2_node and self.mechanism_direction == "stuetzt_H1":
             raise ValueError(f"Logischer Widerspruch: '{cfg.h2_node}' darf nicht mit 'stuetzt_H1' kombiniert werden.")
         return self

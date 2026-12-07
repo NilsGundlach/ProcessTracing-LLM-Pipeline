@@ -133,6 +133,8 @@ python cli.py --config config\mein_projekt.json extract `
 
 Unterstützte Provider sind `nvidia`, `gemini`, `mistral`, `kiconnect` und `openai_compatible`. `--model` überschreibt das konfigurierte Modell (z. B. `gemma-4-31b-it` über `--provider gemini` oder `inferenz-mistral-small-4-119b` über `--provider kiconnect`); für NVIDIA und `openai_compatible` ist ein Modell entweder hier oder unter `provider_defaults` erforderlich. `--delay` setzt die Pause zwischen Anfragen. `--source-id` wird einheitlich auf alle extrahierten Belege der Quelle gesetzt, damit das Within-Study-Pooling konsistent bleibt; ohne Angabe wird sie aus dem Dateinamen abgeleitet.
 
+Für gezielte Teil- oder Supplement-Läufe (z. B. eine einzelne neu spezifizierte Kante) filtert `--edge SRC->DST` die aktive Kantenmenge ohne zweite Config. Wird `--input` auf ein Quellenverzeichnis gesetzt, verarbeitet `extract` alle `.md`/`.markdown`/`.pdf`-Dateien (außer `README.md`) im Batch und bündelt die Ergebnisse zusätzlich in `all_candidates.json` im `--output`-Verzeichnis.
+
 Die extrahierten Chunks werden an den gewählten Provider übertragen. Die CLI unterstützt derzeit keinen lokalen LLM-Provider. Bei `gemini` muss das optionale SDK aus Schritt 2 installiert sein.
 
 Der Lauf erzeugt:
@@ -204,8 +206,11 @@ Anschließend können Sie beliebig viele Extraktions-JSONs (Quellen und/oder Mod
 python cli.py --config config\mein_projekt.json merge `
   --inputs model_a=data\coder_a.json model_b=data\coder_b.json model_c=data\coder_c.json `
   --output data\merged_quorum2.json `
-  --min-coders 2
+  --min-coders 2 `
+  --conflict-policy majority
 ```
+
+Mit `--conflict-policy majority` wird bei Modell-Dissens (z. B. abweichender Phase oder Untersuchungseinheit) genau 1 Mehrheitskandidat pro Zitat-Cluster ausgegeben (Standard: `all` gibt alle Varianten aus), während alle abweichenden Codierungen in der Review-Datei erhalten bleiben.
 
 ## 8. Projekt-Codebuch automatisch erzeugen (`codebook`)
 

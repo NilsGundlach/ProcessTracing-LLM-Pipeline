@@ -3,6 +3,7 @@
 import argparse
 import json
 import logging
+import re
 from pathlib import Path
 
 from pipeline.bayes_3h import compute_multi_hypothesis_posteriors, compute_sensitivity_and_woe
@@ -74,14 +75,25 @@ def main():
         default=1,
         help="Mindestanzahl übereinstimmender Coder/Modelle (Quorum)",
     )
+    p_mrg.add_argument(
+        "--conflict-policy",
+        choices=("all", "majority"),
+        default="all",
+        help="Konfliktbehandlung im Cluster: 'all' (alle Varianten) oder 'majority' (1 Mehrheitskandidat)",
+    )
 
     p_cb = sub.add_parser("codebook", help="Erzeugt automatisch ein Projekt-Codebuch aus Config & Quellenmanifest")
     p_cb.add_argument("--output", help="Ausgabepfad für das Markdown-Codebuch (Standard: CODEBOOK_<project_name>.md)")
     p_cb.add_argument("--sources-manifest", help="Optionaler Pfad zu sources_manifest.json")
 
     p_ext = sub.add_parser("extract", help="Extrahiert Evidenzkandidaten aus Markdown oder PDF")
-    p_ext.add_argument("--input", required=True, help="Pfad zu .md, .markdown oder textbasiertem .pdf")
-    p_ext.add_argument("--output", required=True, help="Pfad für die Kandidaten-JSON")
+    p_ext.add_argument("--input", required=True, help="Pfad zu .md/.markdown/.pdf oder einem Quellenverzeichnis")
+    p_ext.add_argument("--output", required=True, help="Pfad für die Kandidaten-JSON (oder Ausgabeverzeichnis bei Ordner-Input)")
+    p_ext.add_argument(
+        "--edge",
+        nargs="+",
+        help="Optionaler Kantenfilter (Format SRC->DST) für gezielte Teil- oder Supplement-Läufe",
+    )
     p_ext.add_argument(
         "--provider",
         choices=("nvidia", "gemini", "mistral", "kiconnect", "openai_compatible"),
@@ -98,7 +110,10 @@ def main():
     cfg = load_config(args.config)
 
     if args.command == "validate-config":
-        print(f"Config OK: {cfg.project_name} (v{cfg.schema_version}), {len(cfg.allowed_edges)} Kanten")
+        print(
+            f"Config OK: {cfg.project_name} (v{cfg.schema_version}), "
+            f"{len(cfg.bayesian.hypotheses)} Hypothesen, {len(cfg.allowed_edges)} Kanten"
+        )
         return
 
     if args.command == "analyze":
@@ -128,6 +143,7 @@ def main():
             args.output,
             quote_similarity=args.quote_similarity,
             min_coders=args.min_coders,
+            conflict_policy=args.conflict_policy,
         )
         print(json.dumps(stats, ensure_ascii=False, indent=2))
         return
@@ -144,6 +160,79 @@ def main():
     if args.command == "extract":
         load_provider_env(Path(__file__).resolve().parent)
         logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
+        if args.edge:
+            selected_edges = []
+            allowed_set = set(cfg.allowed_edges)
+            for spec in args.edge:
+                if "->" not in spec:
+                    raise SystemExit(f"Ungültiges --edge Format '{spec}', erwartet 'SRC->DST'.")
+                src, dst = (part.strip() for part in spec.split("->", 1))
+                if (src, dst) not in allowed_set:
+                    raise SystemExit(f"Unbekannte Kante '{src}->{dst}' in Config {cfg.project_name}.")
+                selected_edges.append((src, dst))
+            cfg = cfg.model_copy(update={"allowed_edges": selected_edges})
+
+        input_path = Path(args.input)
+        if input_path.is_dir():
+            out_dir = Path(args.output)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            source_files = sorted(
+                p for p in input_path.iterdir()
+                if p.is_file()
+                and p.suffix.lower() in {".md", ".markdown", ".pdf"}
+                and p.name.lower() != "readme.md"
+            )
+            if not source_files:
+                raise SystemExit(f"Keine Quellen (.md/.markdown/.pdf) in '{input_path}' gefunden.")
+            all_evs = []
+            failed_total = 0
+            for src_file in source_files:
+                sid = re.sub(r"[^A-Za-z0-9_.-]+", "_", src_file.stem).strip("_")
+                if not sid:
+                    raise SystemExit(
+                        f"Aus dem Dateinamen '{src_file.name}' konnte keine stabile source_id abgeleitet werden."
+                    )
+                if args.source_id:
+                    raise SystemExit(
+                        "--source-id darf nicht mit einem Verzeichnis-Input verwendet werden; "
+                        "IDs werden pro Quelldatei stabil abgeleitet."
+                    )
+                out_json = out_dir / f"{sid}.json"
+                res = run_source_extraction(
+                    cfg,
+                    src_file,
+                    out_json,
+                    provider=args.provider,
+                    model=args.model,
+                    source_id=sid,
+                    delay_s=args.delay,
+                    quote_threshold=args.quote_threshold,
+                    resume=args.resume,
+                    dry_run=args.dry_run,
+                )
+                print(
+                    f"[{sid}] Chunks={res['processable_chunks']}, "
+                    f"Kandidaten={res['evidence_count']}, Fehler={len(res['failed_chunks'])}"
+                )
+                failed_total += len(res["failed_chunks"])
+                if not args.dry_run and out_json.is_file():
+                    all_evs.extend(json.loads(out_json.read_text(encoding="utf-8")).get("evidences", []))
+            if not args.dry_run:
+                combined_path = out_dir / "all_candidates.json"
+                combined_path.write_text(
+                    json.dumps(
+                        {"source_document": f"batch_{cfg.project_name}", "evidences": all_evs},
+                        indent=2,
+                        ensure_ascii=False,
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
+                print(f"Batch-Gesamt ({len(all_evs)} Kandidaten): {combined_path}")
+            if failed_total:
+                raise SystemExit(3)
+            return
+
         result = run_source_extraction(
             cfg,
             args.input,

@@ -194,6 +194,66 @@ class TestProcessTracingPipeline(unittest.TestCase):
         self.assertAlmostEqual(by_phase["h1"], 16 / 17)
         self.assertAlmostEqual(by_test["h1"], 16 / 17)
 
+    def test_bayes_deduplication_keeps_distinct_mechanism_edges(self):
+        cfg = PipelineConfig.model_validate(
+            {
+                "project_name": "edge-dedup-test",
+                "schema_version": "1.0",
+                "case_units": ["Case_A"],
+                "phases": ["phase-a"],
+                "process_nodes": ["source-a", "source-b", "target"],
+                "allowed_edges": [
+                    ["source-a", "target"],
+                    ["source-b", "target"],
+                ],
+                "coding_rules": {},
+                "bayesian": {
+                    "hypotheses": ["h1", "h2"],
+                    "prior": {"h1": 0.5, "h2": 0.5},
+                    "gamma_within_study": 0.5,
+                    "likelihoods": {
+                        "Trace|supports": {"h1": 0.9, "h2": 0.1},
+                        "Trace|opposes": {"h1": 0.1, "h2": 0.9},
+                    },
+                },
+                "qa_settings": {},
+                "provider_defaults": {},
+            }
+        )
+        quote = "This identical quote text is used for two distinct evidence edges."
+        evidences = [
+            ProcessEvidence(
+                evidence_id="E-1",
+                case_unit="Case_A",
+                phase="phase-a",
+                source_node="source-a",
+                target_node="target",
+                test_type="Trace",
+                mechanism_direction="supports",
+                evidence_quote=quote,
+                source_citation="Study 2025",
+                source_id="Study",
+                verified_by_human=True,
+            ),
+            ProcessEvidence(
+                evidence_id="E-2",
+                case_unit="Case_A",
+                phase="phase-a",
+                source_node="source-b",
+                target_node="target",
+                test_type="Trace",
+                mechanism_direction="opposes",
+                evidence_quote=quote,
+                source_citation="Study 2025",
+                source_id="Study",
+                verified_by_human=True,
+            ),
+        ]
+
+        result = compute_multi_hypothesis_posteriors(cfg, evidences)["Case_A"]["probs"]
+        self.assertAlmostEqual(result["h1"], 0.75)
+        self.assertAlmostEqual(result["h2"], 0.25)
+
     def test_intercoder_jaccard(self):
         e1 = ProcessEvidence(
             evidence_id="A-1", case_unit="Case_B", phase="2016-2020",
@@ -254,6 +314,66 @@ class TestProcessTracingPipeline(unittest.TestCase):
         with self.assertRaises(argparse.ArgumentTypeError):
             _positive_int("0")
 
+    def test_cli_rejects_fixed_source_id_for_directory_input(self):
+        from cli import main
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            source_dir = temp / "sources"
+            source_dir.mkdir()
+            (source_dir / "DOC1.md").write_text("Policy evidence text.", encoding="utf-8")
+            config_path = Path(__file__).resolve().parent.parent / "config" / "example_policy_tracing.json"
+            argv = [
+                "cli.py",
+                "--config",
+                str(config_path),
+                "extract",
+                "--input",
+                str(source_dir),
+                "--output",
+                str(temp / "out"),
+                "--source-id",
+                "fixed-id",
+                "--dry-run",
+            ]
+            with patch("sys.argv", argv):
+                with self.assertRaisesRegex(SystemExit, "--source-id darf nicht"):
+                    main()
+
+    def test_batch_directory_derives_distinct_source_ids_from_full_stems(self):
+        from cli import main
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            source_dir = temp / "sources"
+            source_dir.mkdir()
+            (source_dir / "DOC_A.md").write_text("Policy evidence text.", encoding="utf-8")
+            (source_dir / "DOC_B.md").write_text("Other policy evidence text.", encoding="utf-8")
+            config_path = Path(__file__).resolve().parent.parent / "config" / "example_policy_tracing.json"
+            argv = [
+                "cli.py",
+                "--config",
+                str(config_path),
+                "extract",
+                "--input",
+                str(source_dir),
+                "--output",
+                str(temp / "out"),
+            ]
+            with patch("sys.argv", argv):
+                with patch(
+                    "cli.run_source_extraction",
+                    return_value={
+                        "processable_chunks": 1,
+                        "evidence_count": 0,
+                        "failed_chunks": [],
+                    },
+                ) as extract:
+                    main()
+
+        ids = [call.kwargs["source_id"] for call in extract.call_args_list]
+        self.assertEqual(ids, ["DOC_A", "DOC_B"])
+
     def test_plain_markdown_chunking_keeps_long_source(self):
         source = ("A policy change affected public-service delivery.\n\n" * 50).strip()
         chunks, _, truncated = chunk_markdown_text(
@@ -294,6 +414,28 @@ class TestProcessTracingPipeline(unittest.TestCase):
         self.assertIn("**[Originalseite 1]**", text)
         self.assertEqual(page_count, 1)
         self.assertEqual(pages_without_text, [])
+
+    def test_pdf_page_count_includes_blank_pages(self):
+        class FakePage:
+            def __init__(self, text):
+                self.text = text
+
+            def extract_text(self):
+                return self.text
+
+        class FakePdf:
+            is_encrypted = False
+            pages = [FakePage("Text on the first page."), FakePage("")]
+
+        with patch("pypdf.PdfReader", return_value=FakePdf()):
+            with tempfile.TemporaryDirectory() as temp_dir:
+                pdf_path = Path(temp_dir) / "mixed.pdf"
+                pdf_path.write_bytes(b"%PDF-1.4")
+                text, page_count, pages_without_text = read_source_text(pdf_path)
+
+        self.assertIn("**[Originalseite 1]**", text)
+        self.assertEqual(page_count, 2)
+        self.assertEqual(pages_without_text, [2])
 
     def test_pdf_without_text_layer_reports_ocr_requirement(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -556,6 +698,24 @@ class TestProcessTracingPipeline(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         merge_evidence_batches(self.cfg, [], output_path, **kwargs)
 
+    def test_merge_uses_citation_when_source_id_is_missing(self):
+        from pipeline.merge import _canonical_source_key
+
+        common = dict(
+            case_unit="Case_A",
+            phase="2016-2020",
+            source_node="1_Agenda_Setting",
+            target_node="2_Coalition_Building",
+            test_type="Hoop",
+            mechanism_direction="supports_H1",
+            evidence_quote="A sufficiently long identical evidence quote.",
+            source_citation="Doe 2025, p. 12",
+        )
+        first = ProcessEvidence(evidence_id="MODEL_A-1", **common)
+        second = ProcessEvidence(evidence_id="MODEL_B-1", **common)
+
+        self.assertEqual(_canonical_source_key(first), _canonical_source_key(second))
+
     def test_sensitivity_and_woe_diagnostics(self):
         from pipeline.bayes_3h import compute_sensitivity_and_woe
 
@@ -652,6 +812,104 @@ class TestProcessTracingPipeline(unittest.TestCase):
         args, _ = mock_call.call_args
         self.assertEqual(args[3], "https://example.invalid/api/v1/chat/completions")
         self.assertEqual(args[5], "inferenz-mistral-small-4-119b")
+
+    def test_edge_direction_rules_enforce_allowed_and_forbidden_directions(self):
+        cfg_data = self.cfg.model_dump()
+        cfg_data["coding_rules"] = {
+            **cfg_data.get("coding_rules", {}),
+            "edge_direction_rules": [
+                {
+                    "edges": [["1_Agenda_Setting", "2_Coalition_Building"]],
+                    "allowed_directions": ["supports_H1"],
+                }
+            ],
+        }
+        cfg = self.cfg.__class__.model_validate(cfg_data)
+        bad_ev = ProcessEvidence(
+            evidence_id="E-1",
+            case_unit="Case_A",
+            phase="2016-2020",
+            source_node="1_Agenda_Setting",
+            target_node="2_Coalition_Building",
+            test_type="Hoop",
+            mechanism_direction="supports_H2",
+            evidence_quote="The coalition gained authority across the district.",
+            source_citation="Example 2025, p. 12",
+        )
+        with self.assertRaisesRegex(ValueError, "Logischer Widerspruch"):
+            bad_ev.validate_against_config(cfg)
+
+    def test_merge_conflict_policy_majority_collapses_cluster(self):
+        from pipeline.merge import merge_evidence_batches
+
+        quote = "The army committed crimes on nomadic pastoralists and extorted money."
+        base_kw = dict(
+            evidence_id="E-1",
+            source_node="1_Agenda_Setting",
+            target_node="2_Coalition_Building",
+            test_type="Hoop",
+            mechanism_direction="supports_H1",
+            evidence_quote=quote,
+            source_citation="Study 2025, p. 5",
+            source_id="STUDY1",
+        )
+        ev_a = ProcessEvidence(case_unit=self.cfg.case_units[0], phase=self.cfg.phases[0], **base_kw)
+        ev_b = ProcessEvidence(case_unit=self.cfg.case_units[0], phase=self.cfg.phases[0], **base_kw)
+        ev_c = ProcessEvidence(case_unit=self.cfg.case_units[0], phase=self.cfg.phases[1], **base_kw)
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            tmp = Path(temp_dir)
+            for name, ev in (("a.json", ev_a), ("b.json", ev_b), ("c.json", ev_c)):
+                (tmp / name).write_text(
+                    CaseExtractionBatch(source_document=name, evidences=[ev]).model_dump_json(),
+                    encoding="utf-8",
+                )
+            out_path = tmp / "merged.json"
+            stats = merge_evidence_batches(
+                self.cfg,
+                [("m1", tmp / "a.json"), ("m2", tmp / "b.json"), ("m3", tmp / "c.json")],
+                out_path,
+                min_coders=2,
+                conflict_policy="majority",
+            )
+            merged = json.loads(out_path.read_text(encoding="utf-8"))
+        self.assertEqual(stats["merged_count"], 1)
+        self.assertEqual(stats["conflict_policy"], "majority")
+        self.assertEqual(merged["evidences"][0]["phase"], self.cfg.phases[0])
+        self.assertFalse(merged["evidences"][0]["verified_by_human"])
+
+    def test_cli_extract_edge_filter_dry_run(self):
+        import subprocess
+        import sys
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            tmp = Path(temp_dir)
+            cfg_path = tmp / "cfg.json"
+            src_path = tmp / "doc.md"
+            out_path = tmp / "out.json"
+            cfg_path.write_text(self.cfg.model_dump_json(), encoding="utf-8")
+            src_path.write_text("Policy actors changed the administrative allocation. " * 20, encoding="utf-8")
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "cli.py",
+                    "--config",
+                    str(cfg_path),
+                    "extract",
+                    "--input",
+                    str(src_path),
+                    "--output",
+                    str(out_path),
+                    "--edge",
+                    "1_Agenda_Setting->2_Coalition_Building",
+                    "--dry-run",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertIn("Dry-run OK", proc.stdout)
 
 
 if __name__ == "__main__":

@@ -64,7 +64,8 @@ def _canonical_source_key(ev: ProcessEvidence) -> str:
     sid = (ev.source_id or "").strip()
     if sid:
         return re.sub(r"\.(md|markdown|pdf|txt)$", "", sid, flags=re.IGNORECASE)
-    return ev.evidence_id.split("-", 1)[0]
+    citation = ev.source_citation.split(",", 1)[0].strip()
+    return _normalize_quote(citation) or ev.evidence_id
 
 
 def _with_note(existing: Optional[str], tag: str) -> str:
@@ -179,12 +180,15 @@ def merge_evidence_batches(
     output_path: str | Path,
     quote_similarity: float = 0.78,
     min_coders: int = 1,
+    conflict_policy: str = "all",
 ) -> dict:
     """Führt mehrere Extraktions-JSONs (Quellen/Modelle) themenunabhängig zusammen."""
     if not math.isfinite(quote_similarity) or not 0.0 <= quote_similarity <= 1.0:
         raise ValueError("quote_similarity muss zwischen 0.0 und 1.0 liegen.")
     if min_coders < 1:
         raise ValueError("min_coders muss mindestens 1 sein.")
+    if conflict_policy not in {"all", "majority"}:
+        raise ValueError("conflict_policy muss 'all' oder 'majority' sein.")
 
     out_file = Path(output_path)
     review_file = out_file.with_name(f"{out_file.stem}_review.md")
@@ -286,19 +290,54 @@ def merge_evidence_batches(
                 if len(set(vals.values())) > 1:
                     diff_fields.append(f"{fld}: " + " vs. ".join(f"{k}={v}" for k, v in vals.items()))
             conflict_desc = "; ".join(diff_fields)
-            for sub_idx, (lbl, ev) in enumerate(cluster, start=1):
+            if conflict_policy == "majority":
+                sig_coders: dict[tuple, set[str]] = {}
+                sig_items: dict[tuple, list[tuple[str, ProcessEvidence]]] = {}
+                for lbl, ev in cluster:
+                    sig = (
+                        ev.case_unit,
+                        ev.phase,
+                        ev.source_node,
+                        ev.target_node,
+                        ev.test_type,
+                        ev.mechanism_direction,
+                    )
+                    sig_coders.setdefault(sig, set()).add(lbl)
+                    sig_items.setdefault(sig, []).append((lbl, ev))
+                win_sig = max(
+                    sorted(sig_coders),
+                    key=lambda s: (len(sig_coders[s]), len(sig_items[s])),
+                )
+                win_count = len(sig_coders[win_sig])
+                _, rep = max(sig_items[win_sig], key=lambda item: len(item[1].evidence_quote))
                 conflict_count += 1
-                merged_ev = ev.model_copy(
+                merged_ev = rep.model_copy(
                     update={
-                        "evidence_id": f"MRG-{idx:04d}-{sub_idx}",
+                        "evidence_id": f"MRG-{idx:04d}",
                         "ambiguity_note": _with_note(
-                            ev.ambiguity_note,
-                            f"[Konflikt ({coder_str}): {conflict_desc} | Coder={lbl}]",
+                            rep.ambiguity_note,
+                            f"[Mehrheitskonsolidierung {win_count}/{len(coders)} ({coder_str}): {conflict_desc}]",
                         ),
                         "verified_by_human": False,
                     }
                 )
-                merged_entries.append(("Konflikt", lbl, merged_ev, f"Modell-Konflikt ({conflict_desc})"))
+                merged_entries.append(
+                    ("Konflikt (Mehrheit)", coder_str, merged_ev, f"Mehrheitskonsolidierung {win_count}/{len(coders)} ({conflict_desc})")
+                )
+            else:
+                for sub_idx, (lbl, ev) in enumerate(cluster, start=1):
+                    conflict_count += 1
+                    merged_ev = ev.model_copy(
+                        update={
+                            "evidence_id": f"MRG-{idx:04d}-{sub_idx}",
+                            "ambiguity_note": _with_note(
+                                ev.ambiguity_note,
+                                f"[Konflikt ({coder_str}): {conflict_desc} | Coder={lbl}]",
+                            ),
+                            "verified_by_human": False,
+                        }
+                    )
+                    merged_entries.append(("Konflikt", lbl, merged_ev, f"Modell-Konflikt ({conflict_desc})"))
         else:
             for sub_idx, (lbl, ev) in enumerate(cluster, start=1):
                 single_coder_count += 1
@@ -327,6 +366,7 @@ def merge_evidence_batches(
         "deduped_within_coder": deduped_within_coder,
         "filtered_by_quorum": filtered_by_quorum,
         "min_coders": min_coders,
+        "conflict_policy": conflict_policy,
         "output_path": str(out_file),
         "review_path": str(review_file),
     }
