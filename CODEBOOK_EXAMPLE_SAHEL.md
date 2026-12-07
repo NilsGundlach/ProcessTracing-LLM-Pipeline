@@ -34,7 +34,7 @@ Es gelten die allgemeinen, themenunabhängigen Regeln aus [`CODEBOOK.md`](CODEBO
 - **Fallback-Phasen:** `Vorzeitraum_vor_2012`, `Nachzeitraum_ab_2021`
 
 ### 2. Prozessknoten & Kausal-Whitelist (`allowed_edges`)
-- **Prozessknoten:** `1_Selektive_Allokation`, `2_Legitimitaetserosion`, `3_Elitenkooptation_Spaltung`, `4_Governance_Substitution`, `5_Territoriale_Gewaltkonkurrenz`, `H2_Exogener_Spillover`
+- **Prozessknoten:** `1_Selektive_Allokation`, `2_Legitimitaetserosion`, `3_Elitenkooptation_Spaltung`, `4_Governance_Substitution`, `5_Territoriale_Gewaltkonkurrenz`, `H2_Exogener_Spillover`, `H3_Staatliche_Repression`
 
 1. `1_Selektive_Allokation -> 2_Legitimitaetserosion` *(Hoop-Kante)*
 2. `2_Legitimitaetserosion -> 3_Elitenkooptation_Spaltung`
@@ -43,9 +43,10 @@ Es gelten die allgemeinen, themenunabhängigen Regeln aus [`CODEBOOK.md`](CODEBO
 5. `H2_Exogener_Spillover -> 3_Elitenkooptation_Spaltung` *(verboten mit `stuetzt_H1`)*
 6. `H2_Exogener_Spillover -> 4_Governance_Substitution` *(erfordert `governance_not_violence=true`, verboten mit `stuetzt_H1`)*
 7. `H2_Exogener_Spillover -> 5_Territoriale_Gewaltkonkurrenz` *(verboten mit `stuetzt_H1`)*
+8. `H3_Staatliche_Repression -> 5_Territoriale_Gewaltkonkurrenz`
 
 ### 3. Abgrenzungsregeln
-Codiere 4_Governance_Substitution nur bei Schutz, Schlichtung oder Zakat-Abgaben (rule_flag_checked=true), niemals bei reinen Kampfhandlungen.
+Codiere 4_Governance_Substitution nur bei Schutz, Schlichtung oder Zakat-Abgaben (rule_flag_checked=true), niemals bei reinen Kampfhandlungen. Codiere H3_Staatliche_Repression -> 5_Territoriale_Gewaltkonkurrenz bei reaktiver Mobilisierung nach Armee-Übergriffen mit mechanism_direction='ambivalent_oder_gegenbeleg' gegen H1.
 
 ### 4. Bayesianische Parameter (`gamma_within_study = 0.5`)
 - **Prior:** `H1_rein`=0.333, `H2_rein`=0.333, `H1xH2_interaktion`=0.333
