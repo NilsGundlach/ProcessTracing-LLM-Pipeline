@@ -1,7 +1,7 @@
 """Themenunabhängige Datenmodelle und Validatoren auf Basis von PipelineConfig."""
 
 from typing import Dict, List, Optional, Tuple
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class ProcessEvidence(BaseModel):
@@ -42,12 +42,17 @@ class ProcessEvidence(BaseModel):
             raise ValueError(f"Unbekannte Untersuchungseinheit '{self.case_unit}'.")
         if self.phase not in cfg.phases:
             raise ValueError(f"Unbekannte Zeitphase '{self.phase}'.")
-        likelihood_key = f"{self.test_type}|{self.mechanism_direction}"
-        if likelihood_key not in cfg.bayesian.likelihoods:
-            raise ValueError(
-                f"Keine Bayesianische Likelihood für Evidenztyp/Richtung "
-                f"'{likelihood_key}' konfiguriert."
-            )
+        if cfg.analysis_mode == "bayesian":
+            likelihood_key = f"{self.test_type}|{self.mechanism_direction}"
+            if cfg.bayesian is None or likelihood_key not in cfg.bayesian.likelihoods:
+                raise ValueError(
+                    f"Keine Bayesianische Likelihood für Evidenztyp/Richtung "
+                    f"'{likelihood_key}' konfiguriert."
+                )
+        elif self.test_type not in cfg.test_types:
+            raise ValueError(f"Unbekannter Evidenztest '{self.test_type}'.")
+        elif self.mechanism_direction not in cfg.mechanism_directions:
+            raise ValueError(f"Unbekannte Evidenzrichtung '{self.mechanism_direction}'.")
         edge: Tuple[str, str] = (self.source_node, self.target_node)
         if edge not in set(cfg.allowed_edges):
             raise ValueError(f"Ungültige Kausalkante: '{self.source_node} -> {self.target_node}'.")
@@ -95,6 +100,7 @@ class CaseExtractionBatch(BaseModel):
 
     source_document: str
     evidences: List[ProcessEvidence]
+    provenance: Dict[str, object] | None = None
 
     @field_validator("source_document")
     @classmethod
@@ -103,3 +109,44 @@ class CaseExtractionBatch(BaseModel):
         if not cleaned:
             raise ValueError("source_document darf nicht leer sein")
         return cleaned
+
+
+class CoverageRecord(BaseModel):
+    """Menschlich bestätigte Quellenabdeckung für eine Einheit und Phase."""
+
+    case_unit: str
+    phase: str
+    reviewed_source_ids: List[str] = Field(min_length=1)
+    complete: bool
+
+    @field_validator("case_unit", "phase")
+    @classmethod
+    def validate_scope_text(cls, value: str, info):
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError(f"{info.field_name} darf nicht leer sein")
+        return cleaned
+
+    @field_validator("reviewed_source_ids")
+    @classmethod
+    def validate_source_ids(cls, values: List[str]):
+        cleaned = [value.strip() for value in values]
+        if any(not value for value in cleaned):
+            raise ValueError("reviewed_source_ids dürfen keine leeren IDs enthalten.")
+        if len(set(cleaned)) != len(cleaned):
+            raise ValueError("reviewed_source_ids dürfen keine Duplikate enthalten.")
+        return cleaned
+
+
+class CoverageManifest(BaseModel):
+    """Dokumentiert, welche Quellen in welchen Ziel-Scope vollständig geprüft wurden."""
+
+    project_name: str
+    records: List[CoverageRecord]
+
+    @model_validator(mode="after")
+    def validate_unique_scopes(self):
+        scopes = [(record.case_unit, record.phase) for record in self.records]
+        if len(set(scopes)) != len(scopes):
+            raise ValueError("coverage records dürfen keine doppelten Einheiten-/Phasenkombinationen enthalten.")
+        return self

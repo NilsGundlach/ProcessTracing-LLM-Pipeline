@@ -18,8 +18,8 @@ _LOGGER = logging.getLogger(__name__)
 def build_json_schema_from_config(cfg: PipelineConfig) -> dict:
     """Erzeugt ein generisches JSON-Schema mit dynamischen enum-Constraints aus PipelineConfig."""
     schema = CaseExtractionBatch.model_json_schema()
-    test_types = sorted({key.split("|", 1)[0] for key in cfg.bayesian.likelihoods})
-    directions = sorted({key.split("|", 1)[1] for key in cfg.bayesian.likelihoods if "|" in key})
+    test_types = cfg.test_types
+    directions = cfg.mechanism_directions
     enum_map = {
         "case_unit": list(cfg.case_units),
         "phase": list(cfg.phases),
@@ -56,8 +56,8 @@ def build_prompt_from_config(cfg: PipelineConfig, text_excerpt: str, source_docu
     edges_txt = "\n".join(f"   - {src} -> {dst}" for src, dst in cfg.allowed_edges)
     hoop_txt = ", ".join(f"{s}->{t}" for s, t in cfg.coding_rules.get("hoop_edges", []))
     sg_txt = ", ".join(f"{s}->{t}" for s, t in cfg.coding_rules.get("smoking_gun_edges", []))
-    test_types = sorted({key.split("|", 1)[0] for key in cfg.bayesian.likelihoods})
-    directions = sorted({key.split("|", 1)[1] for key in cfg.bayesian.likelihoods if "|" in key})
+    test_types = cfg.test_types
+    directions = cfg.mechanism_directions
     required_flags = cfg.coding_rules.get("required_flags", [])
     required_flags_txt = "\n".join(
         f"   - {rule['name']} bei {', '.join(f'{src}->{dst}' for src, dst in rule['edges'])}"
@@ -85,6 +85,20 @@ def build_prompt_from_config(cfg: PipelineConfig, text_excerpt: str, source_docu
         if "Hoop" in test_types or "Smoking_Gun" in test_types
         else ""
     )
+    node_defs_lines = []
+    for node_name, ndef in cfg.node_definitions.items():
+        parts = []
+        if ndef.include:
+            parts.append(f"Einschluss: {ndef.include}")
+        if ndef.exclude:
+            parts.append(f"AUSSCHLUSS (nicht codieren): {ndef.exclude}")
+        if parts:
+            node_defs_lines.append(f"   - {node_name}: {' | '.join(parts)}")
+    node_defs_block = (
+        "   Knoten-Definitionen & Abgrenzungen:\n" + "\n".join(node_defs_lines) + "\n"
+        if node_defs_lines
+        else ""
+    )
     return (
         f"Analysiere den folgenden sozialwissenschaftlichen Textauszug (Projekt: {cfg.project_name}).\n"
         f"{context_line}"
@@ -96,6 +110,7 @@ def build_prompt_from_config(cfg: PipelineConfig, text_excerpt: str, source_docu
         f"Erlaubte Richtungen ('mechanism_direction'): {', '.join(directions)}.\n"
         f"{test_guidance}"
         f"5. Projektregeln: {rule_note}\n"
+        f"{node_defs_block}"
         f"   Hoop-Kanten: {hoop_txt or 'keine'}; Smoking-Gun-Kanten: {sg_txt or 'keine'}.\n"
         f"6. Für folgende Kanten sind diese rule_flags erforderlich:\n{required_flags_txt or '   - keine'}\n"
         "7. Granularität & Empirie-Gebot:\n"

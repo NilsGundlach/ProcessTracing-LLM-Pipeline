@@ -16,9 +16,9 @@ Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbar
 2. **Dependency Inversion (Provider-Abstraktion)**
    - Die Extraktions-CLI unterstützt Gemini (inkl. Gemma), NVIDIA NIM, Mistral sowie OpenAI-kompatible Hochschul-/Gateway-APIs (`kiconnect`, `openai_compatible`) mit dynamischen JSON-Schema-`enum`s, Retry-/Backoff-Verhalten (429/503/Timeouts) und lokalem PDF-Textimport via `pypdf`.
 3. **Reproduzierbarkeit & Provenance**
-   - Checkpoints speichern SHA-256-Fingerprints von Config und Chunk; Extraktions-Metadaten enthalten SHA-256-Fingerprints von Quelle und Config sowie Provider, Modell und Prompt-Version.
+   - Extraktionen speichern Analyse-Fingerprints; neue Evidenzdateien mit abweichenden Annahmen werden beim Laden abgewiesen. Einzelquellen lassen sich zusätzlich mit `analyze --source` gegen den aktuellen Quell-Hash prüfen.
 4. **Idempotenz & Human-in-the-Loop-Gate**
-   - Atomares Checkpointing (`--resume`) und strikte Trennung zwischen ungeprüften Rohkandidaten (`verified_by_human=False`) und der finalen Bayes-Auswertung.
+   - Checkpoints werden atomar geschrieben, bei Fehlern zur Fortsetzung behalten und nach vollständigem Erfolg standardmäßig entfernt (`--keep-checkpoints` erhält sie bewusst). Ungeprüfte Rohkandidaten (`verified_by_human=False`) bleiben von Analysen ausgeschlossen.
 
 ## Kernmodule
 
@@ -28,7 +28,7 @@ Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbar
 | `pipeline/source_reader.py`, `pipeline/chunking.py` | Markdown und durchsuchbare PDFs einlesen und in Text-Chunks zerlegen |
 | `pipeline/llm_client.py`, `pipeline/extraction.py` | Chunkweise LLM-Extraktion, Checkpoints, Kandidaten- und Review-Dateien |
 | `pipeline/qa_checks.py` | Zitat- und Sekundärzitat-Hinweise |
-| `pipeline/bayes_3h.py` | Konfigurierbare Multi-Hypothesen-Auswertung mit Within-Study-Pooling, WoE (dB) und Sensitivitätsanalyse (`--sensitivity`) |
+| `pipeline/bayes_3h.py` | Konfigurierbares Bayes-Update mit studienweitem Pooling, WoE (dB), Alpha-/Gamma-/Prior-Sensitivität und abdeckungsgebundenen Abwesenheitstests; deskriptiver Modus ohne Posterior |
 | `pipeline/intercoder.py` | Kanten-Jaccard sowie exakte, teilweise und widersprüchliche Richtungsübereinstimmung vergleichen |
 | `pipeline/merge.py` | Multi-Coder-Konsolidierung (Token-Overlap, `--min-coders`-Quorum, `Action Required`-Konfliktausweisung) |
 | `pipeline/codebook.py` | Automatische Generierung projektspezifischer Codebücher (`cli.py codebook`) aus Config & Quellenmanifest |
@@ -44,6 +44,7 @@ Unter `config/sahel_study.json` und `runs/sahel_v2/` liegen Referenzläufe sowoh
 - `case_units` und `target_case_units` bezeichnen Untersuchungseinheiten beliebiger Art (nicht nur Regionen); `phases` und `target_phases` definieren den Auswertungszeitraum. Werden Zielmengen ausgelassen, gelten alle definierten Einheiten bzw. Phasen.
 - `process_nodes`, `allowed_edges`, `coding_rules` und die Likelihood-Schlüssel bestimmen das projektspezifische Prozessmodell. `coding_rules.required_flags` kann für ausgewählte Kanten beliebige Pflichtflags definieren.
 - `bayesian.absence_rules` konfiguriert Abwesenheitstests mit `name`, `match_any` (eine Liste von Evidenzfiltern) und einer Likelihood pro Hypothese. Filter können `case_unit`, `phase`, `source_node`, `target_node`, `test_type` und `mechanism_direction` enthalten.
+- `analysis_mode` ist standardmäßig `bayesian`; `descriptive` verlangt `coding_test_types` und `coding_directions`, aber keine Bayes-Parameter und erzeugt keine Posterioren.
 - `hypotheses`, Prior und Likelihoods sind nicht auf drei Hypothesen oder die Bezeichner H1/H2 beschränkt.
 
 Die älteren Config-Schlüssel `regions`, `target_regions` und `bayes_3h` werden weiterhin akzeptiert. `rule_flag_checked`, `is_governance_not_violence` sowie `absence_penalties` werden für bestehende Sahel-Daten ebenfalls unterstützt; neue Projekte sollten stattdessen `rule_flags` und `absence_rules` verwenden.

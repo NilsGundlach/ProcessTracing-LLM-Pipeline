@@ -1,8 +1,10 @@
 """Typsicheres Laden und Validieren externer Projekt-Konfigurationen."""
 
 import json
+import hashlib
+import math
 from pathlib import Path
-from typing import Dict, List, Tuple, Union
+from typing import Dict, List, Literal, Tuple, Union
 from pydantic import AliasChoices, BaseModel, Field, model_validator
 
 
@@ -71,9 +73,15 @@ class BayesianConfig(BaseModel):
 Bayes3HConfig = BayesianConfig
 
 
+class NodeDefinition(BaseModel):
+    include: str = ""
+    exclude: str = ""
+
+
 class PipelineConfig(BaseModel):
     project_name: str
     schema_version: str
+    analysis_mode: Literal["bayesian", "descriptive"] = "bayesian"
     prompt_context: str = ""
     case_units: List[str] = Field(validation_alias=AliasChoices("case_units", "regions"))
     target_case_units: List[str] = Field(
@@ -83,16 +91,37 @@ class PipelineConfig(BaseModel):
     phases: List[str]
     target_phases: List[str] = Field(default_factory=list)
     process_nodes: List[str]
+    control_nodes: List[str] = Field(default_factory=list)
+    outcome_nodes: List[str] = Field(default_factory=list)
+    coding_test_types: List[str] = Field(default_factory=list)
+    coding_directions: List[str] = Field(default_factory=list)
+    node_definitions: Dict[str, NodeDefinition] = Field(default_factory=dict)
     governance_node: str | None = None
     h2_node: str | None = None
     allowed_edges: List[Tuple[str, str]]
     coding_rules: dict
-    bayesian: BayesianConfig = Field(validation_alias=AliasChoices("bayesian", "bayes_3h"))
+    bayesian: BayesianConfig | None = Field(
+        default=None,
+        validation_alias=AliasChoices("bayesian", "bayes_3h"),
+    )
     qa_settings: dict
     provider_defaults: dict
 
     @model_validator(mode="after")
     def validate_config_integrity(self):
+        if self.analysis_mode == "bayesian" and self.bayesian is None:
+            raise ValueError("analysis_mode='bayesian' benötigt eine Bayesian-Konfiguration.")
+        if self.analysis_mode == "descriptive":
+            if self.bayesian is not None:
+                raise ValueError("analysis_mode='descriptive' darf keine Bayesian-Konfiguration enthalten.")
+            if not self.coding_test_types or not self.coding_directions:
+                raise ValueError(
+                    "Der deskriptive Modus benötigt coding_test_types und coding_directions."
+                )
+        if len(set(self.coding_test_types)) != len(self.coding_test_types):
+            raise ValueError("coding_test_types dürfen keine Duplikate enthalten.")
+        if len(set(self.coding_directions)) != len(self.coding_directions):
+            raise ValueError("coding_directions dürfen keine Duplikate enthalten.")
         if not self.target_case_units:
             self.target_case_units = list(self.case_units)
         if not self.target_phases:
@@ -107,6 +136,15 @@ class PipelineConfig(BaseModel):
             raise ValueError("phases dürfen keine Duplikate enthalten.")
 
         nodes = set(self.process_nodes)
+        for node_name in self.control_nodes:
+            if node_name not in nodes:
+                raise ValueError(f"control_nodes enthält unbekannten Knoten: {node_name}")
+        for node_name in self.outcome_nodes:
+            if node_name not in nodes:
+                raise ValueError(f"outcome_nodes enthält unbekannten Knoten: {node_name}")
+        for node_name in self.node_definitions:
+            if node_name not in nodes:
+                raise ValueError(f"node_definitions enthält unbekannten Knoten: {node_name}")
         for src, dst in self.allowed_edges:
             if src not in nodes or dst not in nodes:
                 raise ValueError(f"Kante ({src} -> {dst}) enthält unbekannten Knoten.")
@@ -128,7 +166,7 @@ class PipelineConfig(BaseModel):
             for edge in rule["edges"]:
                 if tuple(edge) not in set(self.allowed_edges):
                     raise ValueError(f"edge_direction_rule enthält unbekannte Kante: {edge}.")
-        for rule in self.bayesian.absence_rules:
+        for rule in self.bayesian.absence_rules if self.bayesian else []:
             for selector in rule.match_any:
                 unknown = set(selector) - {
                     "case_unit", "phase", "source_node", "target_node", "test_type", "mechanism_direction"
@@ -143,16 +181,8 @@ class PipelineConfig(BaseModel):
                     "phase": set(self.phases),
                     "source_node": set(self.process_nodes),
                     "target_node": set(self.process_nodes),
-                    "test_type": {
-                        key.split("|", 1)[0]
-                        for key in self.bayesian.likelihoods
-                        if "|" in key
-                    },
-                    "mechanism_direction": {
-                        key.split("|", 1)[1]
-                        for key in self.bayesian.likelihoods
-                        if "|" in key
-                    },
+                    "test_type": set(self.test_types),
+                    "mechanism_direction": set(self.mechanism_directions),
                 }
                 for field_name, selected in selector.items():
                     values = selected if isinstance(selected, list) else [selected]
@@ -174,9 +204,96 @@ class PipelineConfig(BaseModel):
         return self.target_case_units
 
     @property
-    def bayes_3h(self) -> BayesianConfig:
+    def bayes_3h(self) -> BayesianConfig | None:
         """Kompatibilitätsalias für Konfigurationen und Aufrufer aus Version 2."""
         return self.bayesian
+
+    @property
+    def test_types(self) -> List[str]:
+        if self.coding_test_types:
+            return self.coding_test_types
+        if self.bayesian is None:
+            return []
+        return sorted({key.split("|", 1)[0] for key in self.bayesian.likelihoods if "|" in key})
+
+    @property
+    def mechanism_directions(self) -> List[str]:
+        if self.coding_directions:
+            return self.coding_directions
+        if self.bayesian is None:
+            return []
+        return sorted({key.split("|", 1)[1] for key in self.bayesian.likelihoods if "|" in key})
+
+
+def check_likelihood_discrimination(cfg: PipelineConfig) -> List[str]:
+    """Prüft die Likelihood-Matrix auf Ambivalenz-Neutralität, dB-Asymmetrien und Kontrollknoten-Bereitschaft."""
+    warnings: List[str] = []
+    if cfg.bayesian is not None:
+        hyps = cfg.bayesian.hypotheses
+        for key, dist in cfg.bayesian.likelihoods.items():
+            low = key.lower()
+            if "ambivalent" in low or "gegenbeleg" in low or "neutral" in low:
+                vals = [dist[h] for h in hyps]
+                if max(vals) - min(vals) > 1e-6:
+                    warnings.append(
+                        f"Ambivalenz-/Kontext-Likelihood '{key}' ist nicht neutral über Hypothesen "
+                        f"({dist}); dies kann eine Hypothese ohne Gegenbeleg systematisch bevorzugen."
+                    )
+
+        for i, ha in enumerate(hyps):
+            for hb in hyps[i + 1 :]:
+                pos_dbs = [10.0 * math.log10(d[ha] / d[hb]) for d in cfg.bayesian.likelihoods.values() if d[ha] > d[hb]]
+                neg_dbs = [10.0 * math.log10(d[hb] / d[ha]) for d in cfg.bayesian.likelihoods.values() if d[hb] > d[ha]]
+                if pos_dbs and neg_dbs:
+                    max_pos, max_neg = max(pos_dbs), max(neg_dbs)
+                    ratio = max(max_pos, max_neg) / max(1e-9, min(max_pos, max_neg))
+                    if ratio > 5.0:
+                        warnings.append(
+                            f"Starke dB-Asymmetrie zwischen '{ha}' und '{hb}': "
+                            f"max +{max_pos:.2f} dB vs. -{max_neg:.2f} dB (Faktor {ratio:.1f}x)."
+                        )
+    for cnode in cfg.control_nodes:
+        outcome_set = set(cfg.outcome_nodes) if cfg.outcome_nodes else (
+            {dst for _, dst in cfg.allowed_edges} - {src for src, _ in cfg.allowed_edges}
+        )
+        has_incoming = any(dst == cnode and src != cnode for src, dst in cfg.allowed_edges)
+        has_bridge = any(
+            src == cnode and dst != cnode and dst not in outcome_set
+            for src, dst in cfg.allowed_edges
+        )
+        if not has_incoming or not has_bridge:
+            warnings.append(
+                f"Kontrollknoten '{cnode}' hat in allowed_edges "
+                f"{'keine eingehenden Kanten' if not has_incoming else ''}"
+                f"{' und ' if not has_incoming and not has_bridge else ''}"
+                f"{'keine Brückenkanten zu Kernknoten' if not has_bridge else ''}; "
+                "eine empirische Trennung zwischen Kontextvariable (Moderator) und Mediator ist so eingeschränkt."
+            )
+    return warnings
+
+
+def analysis_fingerprint(cfg: PipelineConfig) -> str:
+    """Fingerprint der Einstellungen, die Evidenzvalidierung und Analyseergebnis bestimmen."""
+    payload = {
+        "analysis_mode": cfg.analysis_mode,
+        "bayesian": cfg.bayesian.model_dump(mode="json") if cfg.bayesian else None,
+        "coding_test_types": cfg.test_types,
+        "coding_directions": cfg.mechanism_directions,
+        "case_units": cfg.case_units,
+        "target_case_units": cfg.target_case_units,
+        "phases": cfg.phases,
+        "target_phases": cfg.target_phases,
+        "process_nodes": cfg.process_nodes,
+        "control_nodes": cfg.control_nodes,
+        "outcome_nodes": cfg.outcome_nodes,
+        "node_definitions": {
+            name: definition.model_dump(mode="json")
+            for name, definition in cfg.node_definitions.items()
+        },
+        "coding_rules": cfg.coding_rules,
+    }
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def load_config(config_path: str | Path) -> PipelineConfig:

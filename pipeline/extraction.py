@@ -4,13 +4,14 @@ import hashlib
 import json
 import logging
 import re
+import shutil
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Optional
 
-from pipeline.chunking import chunk_markdown_text
-from pipeline.config_loader import PipelineConfig
+from pipeline.chunking import chunk_markdown_text, long_path
+from pipeline.config_loader import PipelineConfig, analysis_fingerprint
 from pipeline.llm_client import extract_with_retry
 from pipeline.models import CaseExtractionBatch
 from pipeline.qa_checks import (
@@ -66,6 +67,7 @@ def run_source_extraction(
     delay_s: Optional[float] = None,
     quote_threshold: Optional[float] = None,
     resume: bool = False,
+    keep_checkpoints: bool = False,
     dry_run: bool = False,
 ) -> dict:
     """Extrahiert Kandidaten aus einer Markdown- oder PDF-Quelle."""
@@ -206,7 +208,7 @@ def run_source_extraction(
                     provider=provider,
                     model=effective_model,
                 )
-                checkpoint.parent.mkdir(parents=True, exist_ok=True)
+                Path(long_path(str(checkpoint.parent))).mkdir(parents=True, exist_ok=True)
                 atomic_write_text(checkpoint, batch.model_dump_json(indent=2))
                 atomic_write_text(
                     checkpoint_meta,
@@ -258,6 +260,12 @@ def run_source_extraction(
     output_batch = CaseExtractionBatch(
         source_document=input_file.name,
         evidences=evidences,
+        provenance={
+            "analysis_mode": cfg.analysis_mode,
+            "analysis_sha256": analysis_fingerprint(cfg),
+            "source_id": resolved_source_id,
+            "source_sha256": source_hash,
+        },
     )
     atomic_write_text(output_file, output_batch.model_dump_json(indent=2) + "\n")
     metadata = {
@@ -268,6 +276,7 @@ def run_source_extraction(
         "source_id": resolved_source_id,
         "source_sha256": source_hash,
         "config_sha256": config_hash,
+        "analysis_sha256": analysis_fingerprint(cfg),
         "prompt_version": _PROMPT_VERSION,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
     }
@@ -326,6 +335,9 @@ def run_source_extraction(
         report_lines.extend(["", "## Fehler", ""])
         report_lines.extend(f"- {error}" for error in chunk_errors)
     atomic_write_text(review_file, "\n".join(report_lines) + "\n")
+
+    if not chunk_errors and not keep_checkpoints and checkpoint_dir.is_dir():
+        shutil.rmtree(long_path(str(checkpoint_dir)))
 
     return {
         "dry_run": False,

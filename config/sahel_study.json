@@ -32,6 +32,18 @@
     "H2_Exogener_Spillover",
     "H3_Staatliche_Repression"
   ],
+  "control_nodes": ["H3_Staatliche_Repression"],
+  "outcome_nodes": ["5_Territoriale_Gewaltkonkurrenz"],
+  "node_definitions": {
+    "H2_Exogener_Spillover": {
+      "include": "Grenzüberschreitende Diffusion bewaffneter Gruppen, Kämpfer, Waffen oder Finanzströme aus Nachbarstaaten (z. B. Libyen, Burkina Faso, Nigeria, Tschadsee, oder Mali -> Niger).",
+      "exclude": "Keine rein innerstaatliche Verlagerung innerhalb desselben Landes (z. B. Nordmali -> Zentralmali) und keine rein lokalen interkommunalen Vergeltungsschläge ohne Auslandsbezug."
+    },
+    "H3_Staatliche_Repression": {
+      "include": "Willkürliche Verhaftungen, extralegale Übergriffe, Ausnahmezustand oder Gewalt durch staatliche Sicherheitskräfte (FAMa/FDS) sowie verbündete Selbstverteidigungsmilizen (z. B. Dozos/Dan Nan Ambassagou).",
+      "exclude": "Nicht als 4_Governance_Substitution durch Aufständische codieren."
+    }
+  },
   "allowed_edges": [
     ["1_Selektive_Allokation", "2_Legitimitaetserosion"],
     ["2_Legitimitaetserosion", "3_Elitenkooptation_Spaltung"],
@@ -65,7 +77,7 @@
         "forbidden_direction": "stuetzt_H1"
       }
     ],
-    "no_conflation_note": "Codiere 4_Governance_Substitution nur bei Schutz, Schlichtung oder Zakat-Abgaben (rule_flag_checked=true), niemals bei reinen Kampfhandlungen. Codiere H3_Staatliche_Repression -> 5_Territoriale_Gewaltkonkurrenz bei reaktiver Mobilisierung nach Armee-Übergriffen mit mechanism_direction='ambivalent_oder_gegenbeleg' gegen H1."
+    "no_conflation_note": "Codiere 4_Governance_Substitution nur bei Schutz, Schlichtung oder Zakat-Abgaben (rule_flag_checked=true), niemals bei reinen Kampfhandlungen. In diesem H1/H2-Modell werden H3-Belege nur neutral als ambivalent_oder_gegenbeleg geführt; das ist keine Feststellung gegen H1. Für eine eigenständige H3-Codierung die Config sahel_h3_supplement.json im deskriptiven Modus verwenden."
   },
   "bayesian": {
     "hypotheses": ["H1_rein", "H2_rein", "H1xH2_interaktion"],
@@ -80,8 +92,8 @@
       "Hoop|stuetzt_H1": {"H1_rein": 0.80, "H2_rein": 0.45, "H1xH2_interaktion": 0.75},
       "Smoking_Gun|stuetzt_H2": {"H1_rein": 0.15, "H2_rein": 0.85, "H1xH2_interaktion": 0.75},
       "Hoop|stuetzt_H2": {"H1_rein": 0.45, "H2_rein": 0.80, "H1xH2_interaktion": 0.75},
-      "Smoking_Gun|ambivalent_oder_gegenbeleg": {"H1_rein": 0.40, "H2_rein": 0.40, "H1xH2_interaktion": 0.60},
-      "Hoop|ambivalent_oder_gegenbeleg": {"H1_rein": 0.45, "H2_rein": 0.45, "H1xH2_interaktion": 0.60}
+      "Smoking_Gun|ambivalent_oder_gegenbeleg": {"H1_rein": 0.40, "H2_rein": 0.40, "H1xH2_interaktion": 0.40},
+      "Hoop|ambivalent_oder_gegenbeleg": {"H1_rein": 0.45, "H2_rein": 0.45, "H1xH2_interaktion": 0.45}
     },
     "absence_rules": [
       {

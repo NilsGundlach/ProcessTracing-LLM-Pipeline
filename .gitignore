@@ -7,6 +7,7 @@ __pycache__/
 .ruff_cache/
 .*_checkpoints/
 runs/sahel/
+/runs/*/
 sources/*.md
 sources/*.markdown
 sources/*.pdf

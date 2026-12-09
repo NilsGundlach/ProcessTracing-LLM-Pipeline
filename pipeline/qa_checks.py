@@ -5,19 +5,23 @@ import re
 import tempfile
 from typing import List
 
+from pipeline.chunking import long_path
+
 
 def atomic_write_text(path: str | os.PathLike[str], content: str):
     """Schreibt Dateien atomar via temporärer Datei + os.replace."""
-    directory = os.path.dirname(os.path.abspath(path))
+    abs_path = long_path(os.path.abspath(path))
+    directory = long_path(os.path.dirname(os.path.abspath(path)))
     os.makedirs(directory, exist_ok=True)
     fd, temp_path = tempfile.mkstemp(prefix=".pt-", suffix=".tmp", dir=directory)
+    temp_long = long_path(temp_path)
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
-        os.replace(temp_path, path)
+        os.replace(temp_long, abs_path)
     except Exception:
-        if os.path.exists(temp_path):
-            os.unlink(temp_path)
+        if os.path.exists(temp_long):
+            os.unlink(temp_long)
         raise
 
 

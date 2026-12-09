@@ -19,6 +19,7 @@ Vor dem Start benötigen Sie:
 - **Prozessmodell:** Prozessknoten und gerichtete, zulässige Kausalkanten.
 - **Codierregeln:** Testtypen, Evidenzrichtungen und gegebenenfalls Pflichtflags für bestimmte Kanten.
 - **Bayesianische Annahmen:** Priors, Likelihoods, `gamma_within_study` sowie gegebenenfalls Abwesenheitsregeln. Diese Annahmen werden nicht aus den Daten gelernt und müssen fachlich begründet werden.
+- **Analysemodus:** Für einen deskriptiven Evidenzbericht `analysis_mode: "descriptive"` mit `coding_test_types` und `coding_directions` verwenden. Dieser Modus benötigt und berechnet keine Bayes-Likelihoods.
 - **Quelldateien:** Markdown (`.md`, `.markdown`) oder ein PDF mit extrahierbarer Textebene. Die CLI unterstützt derzeit keine gescannten PDFs/OCR.
 - **Provider-Zugang:** Für die Extraktion wird ein API-Schlüssel für NVIDIA, Gemini oder Mistral benötigt. Der Rohtext wird zur Analyse an den ausgewählten Provider übertragen. Prüfen Sie vorher Datenschutz, Nutzungsbedingungen und Ihre Berechtigung, die Texte dort verarbeiten zu lassen.
 
@@ -68,10 +69,13 @@ data\
 
 Die Config beschreibt:
 
+- optional `analysis_mode`: `bayesian` (Standard) oder `descriptive`. Im deskriptiven Modus entfallen `bayesian`-Parameter; stattdessen sind `coding_test_types` und `coding_directions` erforderlich.
 - optional `prompt_context`: Forschungsfrage und knapper Hypothesenkontext für den Extraktionsprompt,
 - `case_units` und `target_case_units`: alle Fälle und die auszuwertenden Fälle (nicht zu den Ziel-Einheiten gehörende Einträge werden automatisch als Kontext-/Fallback-Einheiten im Prompt deklariert),
 - `phases` und `target_phases`: alle Phasen und den Auswertungszeitraum (übrige Phasen dienen automatisch als Fallback),
 - `process_nodes` und `allowed_edges`: Prozessmodell und Kausal-Whitelist,
+- optional `node_definitions`: per-Knoten-Definitionen (`include`/`exclude`) für trennschärfere Prompts,
+- optional `control_nodes` und `outcome_nodes`: markieren Kontroll-/Kontextknoten sowie Endknoten für automatische Moderator- vs. Mediator-Diagnostik (`control_diagnostics`) und prüfen über `validate-config`, ob sowohl eingehende als auch vermittelnde Kanten (`outgoing_bridge`) im Prozessmodell zugelassen sind,
 - `coding_rules`: Codierregeln und optional `required_flags`,
 - `bayesian.hypotheses`, `prior`, `likelihoods`: Hypothesen und deren Wahrscheinlichkeitsannahmen,
 - optional `bayesian.absence_rules`: Regeln für fehlende erwartete Evidenz,
@@ -133,7 +137,7 @@ python cli.py --config config\mein_projekt.json extract `
 
 Unterstützte Provider sind `nvidia`, `gemini`, `mistral`, `kiconnect` und `openai_compatible`. `--model` überschreibt das konfigurierte Modell (z. B. `gemma-4-31b-it` über `--provider gemini` oder `inferenz-mistral-small-4-119b` über `--provider kiconnect`); für NVIDIA und `openai_compatible` ist ein Modell entweder hier oder unter `provider_defaults` erforderlich. `--delay` setzt die Pause zwischen Anfragen. `--source-id` wird einheitlich auf alle extrahierten Belege der Quelle gesetzt, damit das Within-Study-Pooling konsistent bleibt; ohne Angabe wird sie aus dem Dateinamen abgeleitet.
 
-Für gezielte Teil- oder Supplement-Läufe (z. B. eine einzelne neu spezifizierte Kante) filtert `--edge SRC->DST` die aktive Kantenmenge ohne zweite Config. Wird `--input` auf ein Quellenverzeichnis gesetzt, verarbeitet `extract` alle `.md`/`.markdown`/`.pdf`-Dateien (außer `README.md`) im Batch und bündelt die Ergebnisse zusätzlich in `all_candidates.json` im `--output`-Verzeichnis.
+Für gezielte Teil- oder Supplement-Läufe (z. B. eine einzelne neu spezifizierte Kante) filtert `--edge SRC->DST` die aktive Kantenmenge ohne zweite Config. Wird `--input` auf ein Quellenverzeichnis gesetzt, verarbeitet `extract` alle `.md`/`.markdown`/`.pdf`-Dateien (außer `README.md`) im Batch. Jede Datei erhält eine normalisierte `source_id`; kollidierende Dateinamen werden vor dem Lauf abgewiesen. Ein aggregiertes Duplikat wird standardmäßig nicht erzeugt. Wenn es ausdrücklich benötigt wird, kann es mit `--combined-output data\all_candidates.json` angefordert werden; der Aggregate wird nur bei vollständig erfolgreichen Läufen atomar aktualisiert.
 
 Die extrahierten Chunks werden an den gewählten Provider übertragen. Die CLI unterstützt derzeit keinen lokalen LLM-Provider. Bei `gemini` muss das optionale SDK aus Schritt 2 installiert sein.
 
@@ -144,7 +148,7 @@ Der Lauf erzeugt:
 - eine Review-Datei mit `_review.md` vor der Dateiendung, zum Beispiel `study_candidates_review.md`,
 - einen Checkpoint-Ordner neben der Ausgabe.
 
-Bei längeren Dateien können Sie mit `--resume` gültige Chunks wiederverwenden. Stimmen Quelle, Config, Provider, Modell oder Prompt-Version nicht mit dem Checkpoint überein, wird der Chunk neu verarbeitet. Fehlgeschlagene Chunks werden im Review-Bericht aufgeführt; ein Lauf mit Fehlern endet mit Exit-Code 3 und kann nach Behebung mit `--resume` fortgesetzt werden.
+Bei längeren Dateien können Sie mit `--resume` gültige Chunks wiederverwenden. Stimmen Chunk, Config, Provider, Modell oder Prompt-Version nicht mit dem Checkpoint überein, wird der Chunk neu verarbeitet. Fehlgeschlagene Chunks werden im Review-Bericht aufgeführt; ein Lauf mit Fehlern endet mit Exit-Code 3 und behält die Checkpoints zur Fortsetzung. Nach vollständigem Erfolg werden Checkpoints standardmäßig entfernt; `--keep-checkpoints` erhält sie ausdrücklich. Die Kandidaten-JSON enthält einen Analyse-Fingerprint und den SHA-256-Hash der Quelle.
 
 ### Provider-Modelle konfigurieren
 
@@ -179,7 +183,7 @@ python cli.py --config config\mein_projekt.json analyze `
   --input data\study_candidates.json
 ```
 
-Optional können Sie die Evidenzstärke konservativer gewichten oder zusätzlich **Weight of Evidence (dB)** sowie **Alpha- und Prior-Sensitivitätsanalysen** ausgeben lassen:
+Optional können Sie die Evidenzstärke konservativer gewichten oder zusätzlich **Weight of Evidence (dB)** sowie **Alpha-, Gamma- und Prior-Sensitivitätsanalysen** ausgeben lassen:
 
 ```powershell
 python cli.py --config config\mein_projekt.json analyze `
@@ -188,7 +192,27 @@ python cli.py --config config\mein_projekt.json analyze `
   --sensitivity
 ```
 
-Das JSON-Ergebnis erscheint in der Konsole und enthält je Ziel-Untersuchungseinheit `probs` (Posterior je Hypothese), `study_count` und ausgelöste `absence`-Regeln (sowie mit `--sensitivity` zusätzlich `diagnostics` mit `net_woe_db`, `study_woe_db`, `alpha_sensitivity`, `prior_sensitivity` und `top_hypothesis_stable`). Prüfen Sie, ob alle erwarteten Einheiten vorkommen und die Wahrscheinlichkeiten je Einheit zusammen 1 ergeben. Die Ergebnisse sind bedingte Auswertungen Ihrer Modellannahmen und Belege, kein automatischer Kausalitätsnachweis.
+Ein optionales Coverage-Manifest dokumentiert, welche Quellen in jeder Ziel-Phasen-Kombination vollständig geprüft wurden:
+
+```json
+{
+  "project_name": "mein_projekt",
+  "records": [
+    {
+      "case_unit": "Fall_A",
+      "phase": "2012-2016",
+      "reviewed_source_ids": ["Study_2024"],
+      "complete": true
+    }
+  ]
+}
+```
+
+Übergeben Sie es mit `--coverage data\coverage.json`. Abwesenheits-Likelihoods werden nur dann angewendet, wenn **alle** `target_phases` der Untersuchungseinheit als vollständig abgedeckt markiert sind. Ohne vollständige Abdeckung wird die Regel nicht als Evidenz gewertet; `absence_not_assessed` nennt die fehlenden Phasen. Positive verifizierte Evidenz aktualisiert weiterhin normal. Das Manifest ist eine menschliche Aussage zur Vollständigkeit des Korpus, kein automatisch aus einer Extraktion ableitbarer QA-Wert.
+
+Für Einzelquellen-Ausgaben kann `--source sources\study.md` zusätzlich prüfen, ob der aktuelle Quell-Hash zur gespeicherten Provenienz passt. Aggregierte oder ältere JSON-Dateien ohne Provenienz können diese Einzelquellenprüfung nicht leisten; bei älteren Dateien gibt die Pipeline eine Warnung aus, bei einem abweichenden Analyse-Fingerprint bricht sie ab.
+
+Das JSON-Ergebnis im Bayes-Modus enthält je Ziel-Untersuchungseinheit `probs`, `study_count`, ausgelöste `absence`-Regeln und `absence_not_assessed`. Mit `--sensitivity` kommen `net_woe_db`, `study_woe_db`, `alpha_sensitivity`, `gamma_sensitivity`, `prior_sensitivity` und `top_hypothesis_stable` hinzu. Innerhalb derselben Studie werden Belege über Phasen und Testtypen hinweg gemeinsam diskontiert. Im `descriptive`-Modus gibt `analyze` ausschließlich verifizierte Belegzahlen nach Fall, Phase, Test und Richtung aus; ein Posterior wird technisch verweigert. Bayesianische Resultate bleiben bedingt auf Modellannahmen und sind kein automatischer Kausalitätsnachweis.
 
 ## 7. Multi-Coder-Vergleich und Konsolidierung (`intercoder` & `merge`)
 

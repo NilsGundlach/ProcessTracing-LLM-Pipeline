@@ -115,7 +115,17 @@ class TestProcessTracingPipeline(unittest.TestCase):
                 verified_by_human=True,
             ),
         ]
-        res = compute_multi_hypothesis_posteriors(self.cfg, evs, conservatism=1.0)
+        coverage = {
+            (unit, phase)
+            for unit in self.cfg.target_case_units
+            for phase in self.cfg.target_phases
+        }
+        res = compute_multi_hypothesis_posteriors(
+            self.cfg,
+            evs,
+            conservatism=1.0,
+            coverage=coverage,
+        )
         for case_res in res.values():
             self.assertAlmostEqual(sum(case_res["probs"].values()), 1.0, places=6)
         self.assertIn("missing_policy_adoption", res["Control_Case"]["absence"])
@@ -191,8 +201,8 @@ class TestProcessTracingPipeline(unittest.TestCase):
         by_test = compute_multi_hypothesis_posteriors(cfg, [first, second_test])["Case_A"]["probs"]
 
         self.assertAlmostEqual(pooled["h1"], 8 / 9)
-        self.assertAlmostEqual(by_phase["h1"], 16 / 17)
-        self.assertAlmostEqual(by_test["h1"], 16 / 17)
+        self.assertAlmostEqual(by_phase["h1"], 8 / 9)
+        self.assertAlmostEqual(by_test["h1"], 8 / 9)
 
     def test_bayes_deduplication_keeps_distinct_mechanism_edges(self):
         cfg = PipelineConfig.model_validate(
@@ -251,8 +261,30 @@ class TestProcessTracingPipeline(unittest.TestCase):
         ]
 
         result = compute_multi_hypothesis_posteriors(cfg, evidences)["Case_A"]["probs"]
-        self.assertAlmostEqual(result["h1"], 0.75)
-        self.assertAlmostEqual(result["h2"], 0.25)
+        self.assertAlmostEqual(result["h1"], 0.5)
+        self.assertAlmostEqual(result["h2"], 0.5)
+
+    def test_analysis_rejects_mismatched_provenance(self):
+        from pipeline.config_loader import analysis_fingerprint
+        from pipeline.merge import load_evidences_compat
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "evidence.json"
+            path.write_text(
+                json.dumps(
+                    {
+                        "source_document": "old.json",
+                        "evidences": [],
+                        "provenance": {
+                            "analysis_sha256": "stale",
+                            "expected_for_test": analysis_fingerprint(self.cfg),
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "passt nicht zur aktuellen Config"):
+                load_evidences_compat(path, self.cfg)
 
     def test_intercoder_jaccard(self):
         e1 = ProcessEvidence(
@@ -370,9 +402,223 @@ class TestProcessTracingPipeline(unittest.TestCase):
                     },
                 ) as extract:
                     main()
+            self.assertFalse((temp / "out" / "all_candidates.json").exists())
 
         ids = [call.kwargs["source_id"] for call in extract.call_args_list]
         self.assertEqual(ids, ["DOC_A", "DOC_B"])
+
+    def test_batch_directory_rejects_normalized_source_id_collisions(self):
+        from cli import main
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            source_dir = temp / "sources"
+            source_dir.mkdir()
+            (source_dir / "DOC A.md").write_text("First source.", encoding="utf-8")
+            (source_dir / "DOC_A.md").write_text("Second source.", encoding="utf-8")
+            config_path = Path(__file__).resolve().parent.parent / "config" / "example_policy_tracing.json"
+            argv = [
+                "cli.py",
+                "--config",
+                str(config_path),
+                "extract",
+                "--input",
+                str(source_dir),
+                "--output",
+                str(temp / "out"),
+            ]
+            with patch("sys.argv", argv):
+                with patch("cli.run_source_extraction") as extract:
+                    with self.assertRaisesRegex(SystemExit, "Kollision"):
+                        main()
+            extract.assert_not_called()
+            self.assertFalse((temp / "out").exists())
+
+    def test_batch_directory_rejects_case_insensitive_source_id_collisions(self):
+        from cli import main
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            source_dir = temp / "sources"
+            source_dir.mkdir()
+            (source_dir / "Report.md").write_text("First source.", encoding="utf-8")
+            (source_dir / "report.pdf").write_bytes(b"%PDF-1.4")
+            config_path = Path(__file__).resolve().parent.parent / "config" / "example_policy_tracing.json"
+            argv = [
+                "cli.py",
+                "--config",
+                str(config_path),
+                "extract",
+                "--input",
+                str(source_dir),
+                "--output",
+                str(temp / "out"),
+            ]
+            with patch("sys.argv", argv):
+                with patch("cli.run_source_extraction") as extract:
+                    with self.assertRaisesRegex(SystemExit, "Kollision"):
+                        main()
+            extract.assert_not_called()
+            self.assertFalse((temp / "out").exists())
+
+    def test_batch_directory_reserves_all_candidates_output_name(self):
+        from cli import main
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            source_dir = temp / "sources"
+            source_dir.mkdir()
+            (source_dir / "all_candidates.md").write_text("Source text.", encoding="utf-8")
+            out_dir = temp / "out"
+            out_dir.mkdir()
+            aggregate = out_dir / "all_candidates.json"
+            aggregate.write_text('{"evidences": ["existing aggregate"]}', encoding="utf-8")
+            config_path = Path(__file__).resolve().parent.parent / "config" / "example_policy_tracing.json"
+            argv = [
+                "cli.py",
+                "--config",
+                str(config_path),
+                "extract",
+                "--input",
+                str(source_dir),
+                "--output",
+                str(out_dir),
+            ]
+            with patch("sys.argv", argv):
+                with patch("cli.run_source_extraction") as extract:
+                    with self.assertRaisesRegex(SystemExit, "reserviert"):
+                        main()
+            extract.assert_not_called()
+            self.assertEqual(
+                aggregate.read_text(encoding="utf-8"),
+                '{"evidences": ["existing aggregate"]}',
+            )
+
+    def test_batch_does_not_write_combined_output_when_a_source_fails(self):
+        from cli import main
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            source_dir = temp / "sources"
+            source_dir.mkdir()
+            (source_dir / "DOC_A.md").write_text("Policy evidence text.", encoding="utf-8")
+            combined = temp / "combined.json"
+            config_path = Path(__file__).resolve().parent.parent / "config" / "example_policy_tracing.json"
+            argv = [
+                "cli.py",
+                "--config",
+                str(config_path),
+                "extract",
+                "--input",
+                str(source_dir),
+                "--output",
+                str(temp / "out"),
+                "--combined-output",
+                str(combined),
+            ]
+            with patch("sys.argv", argv):
+                with patch("cli.run_source_extraction", side_effect=ValueError("unreadable")):
+                    with self.assertRaises(SystemExit) as exc:
+                        main()
+            self.assertEqual(exc.exception.code, 3)
+            self.assertFalse(combined.exists())
+
+    def test_batch_combined_output_is_opt_in_and_keeps_source_provenance(self):
+        from cli import main
+        from pipeline.config_loader import analysis_fingerprint
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            source_dir = temp / "sources"
+            source_dir.mkdir()
+            (source_dir / "DOC_A.md").write_text("First source.", encoding="utf-8")
+            (source_dir / "DOC_B.md").write_text("Second source.", encoding="utf-8")
+            combined = temp / "combined.json"
+            config_path = Path(__file__).resolve().parent.parent / "config" / "example_policy_tracing.json"
+
+            def fake_extract(cfg, input_path, output_path, source_id, **kwargs):
+                Path(output_path).write_text(
+                    json.dumps(
+                        {
+                            "source_document": Path(input_path).name,
+                            "evidences": [],
+                            "provenance": {
+                                "analysis_sha256": analysis_fingerprint(cfg),
+                                "source_id": source_id,
+                                "source_sha256": f"hash-{source_id}",
+                            },
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                return {"processable_chunks": 1, "evidence_count": 0, "failed_chunks": []}
+
+            argv = [
+                "cli.py",
+                "--config",
+                str(config_path),
+                "extract",
+                "--input",
+                str(source_dir),
+                "--output",
+                str(temp / "out"),
+                "--combined-output",
+                str(combined),
+            ]
+            with patch("sys.argv", argv):
+                with patch("cli.run_source_extraction", side_effect=fake_extract):
+                    main()
+
+            result = json.loads(combined.read_text(encoding="utf-8"))
+            self.assertEqual(result["evidences"], [])
+            self.assertEqual(
+                [record["source_id"] for record in result["provenance"]["sources"]],
+                ["DOC_A", "DOC_B"],
+            )
+
+    def test_cli_routes_descriptive_config_without_bayesian_update(self):
+        from cli import main
+        from pipeline.config_loader import analysis_fingerprint, load_config
+
+        config_path = Path(__file__).resolve().parent.parent / "config" / "sahel_h3_supplement.json"
+        cfg = load_config(config_path)
+        evidence = ProcessEvidence(
+            evidence_id="H3-CLI-1",
+            case_unit="Zentralmali",
+            phase="2017-2020",
+            source_node="H3_Staatliche_Repression",
+            target_node="5_Territoriale_Gewaltkonkurrenz",
+            test_type="Smoking_Gun",
+            mechanism_direction="stuetzt_H3",
+            evidence_quote="Security force abuse directly preceded community members joining the armed group.",
+            source_citation="Study 2025, p. 12",
+            source_id="Study_2025",
+            verified_by_human=True,
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            input_path = Path(temp_dir) / "h3.json"
+            input_path.write_text(
+                json.dumps(
+                    {
+                        "source_document": "h3.json",
+                        "evidences": [evidence.model_dump()],
+                        "provenance": {
+                            "analysis_mode": cfg.analysis_mode,
+                            "analysis_sha256": analysis_fingerprint(cfg),
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            argv = ["cli.py", "--config", str(config_path), "analyze", "--input", str(input_path)]
+            with patch("sys.argv", argv):
+                with patch("builtins.print") as print_result:
+                    main()
+            self.assertEqual(json.loads(print_result.call_args.args[0])["mode"], "descriptive")
+
+            with patch("sys.argv", argv + ["--sensitivity"]):
+                with self.assertRaisesRegex(SystemExit, "deskriptiven Analysemodus"):
+                    main()
 
     def test_plain_markdown_chunking_keeps_long_source(self):
         source = ("A policy change affected public-service delivery.\n\n" * 50).strip()
@@ -507,6 +753,7 @@ class TestProcessTracingPipeline(unittest.TestCase):
                     source_path,
                     output_path,
                     delay_s=0,
+                    keep_checkpoints=True,
                 )
 
             output = json.loads(output_path.read_text(encoding="utf-8"))
@@ -521,6 +768,11 @@ class TestProcessTracingPipeline(unittest.TestCase):
             self.assertEqual(metadata["source_id"], "policy")
             self.assertEqual(metadata["source_sha256"], hashlib.sha256(source_text.encode("utf-8")).hexdigest())
             self.assertIn("config_sha256", metadata)
+            self.assertEqual(
+                output["provenance"]["analysis_sha256"],
+                metadata["analysis_sha256"],
+            )
+            self.assertEqual(output["provenance"]["source_sha256"], metadata["source_sha256"])
             self.assertIn("prompt_version", metadata)
             self.assertIn("generated_at_utc", metadata)
             self.assertIn("ZU KURZ", review_text)
@@ -532,8 +784,21 @@ class TestProcessTracingPipeline(unittest.TestCase):
                     output_path,
                     delay_s=0,
                     resume=True,
+                    keep_checkpoints=True,
                 )
             self.assertEqual(resumed["cached_chunks"], 1)
+
+    def test_source_extraction_removes_checkpoints_after_success_by_default(self):
+        batch = CaseExtractionBatch(source_document="policy.md", evidences=[])
+        source_text = "Policy evidence can be checked in the source. " * 20
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source_path = Path(temp_dir) / "policy.md"
+            output_path = Path(temp_dir) / "candidates.json"
+            source_path.write_text(source_text, encoding="utf-8")
+            with patch("pipeline.extraction.extract_with_retry", return_value=batch):
+                run_source_extraction(self.cfg, source_path, output_path, delay_s=0)
+            self.assertTrue(output_path.is_file())
+            self.assertFalse((output_path.parent / ".candidates_checkpoints").exists())
 
     def test_build_prompt_from_config_includes_generic_fallback_guidance(self):
         from pipeline.llm_client import build_prompt_from_config
@@ -736,6 +1001,7 @@ class TestProcessTracingPipeline(unittest.TestCase):
         diag = compute_sensitivity_and_woe(self.cfg, [ev])["Case_A"]
         self.assertIn("STUDY1", diag["study_woe_db"])
         self.assertIn("0.7", diag["alpha_sensitivity"])
+        self.assertIn("0.5", diag["gamma_sensitivity"])
         self.assertIn("prior_favoring_H1_internal", diag["prior_sensitivity"])
         self.assertIn("top_hypothesis_stable", diag)
 

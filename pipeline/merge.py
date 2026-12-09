@@ -1,20 +1,42 @@
 """Generische Konsolidierung und Multi-Coder-Zusammenführung von Evidenzkandidaten."""
 
 import json
+import logging
 import math
 import re
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
 
-from pipeline.config_loader import PipelineConfig
+from pipeline.config_loader import PipelineConfig, analysis_fingerprint
 from pipeline.models import CaseExtractionBatch, ProcessEvidence
 from pipeline.qa_checks import atomic_write_text
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def load_evidences_compat(json_path: str | Path, cfg: PipelineConfig) -> List[ProcessEvidence]:
     """Lädt sowohl das generische Schema (case_unit) als auch Alt-Exporte (region)."""
     raw = json.loads(Path(json_path).read_text(encoding="utf-8"))
+    provenance = raw.get("provenance")
+    if provenance is None:
+        _LOGGER.warning(
+            "Evidenzdatei %s enthält keine Provenienz; Aktualität der Analyseannahmen ist nicht prüfbar.",
+            json_path,
+        )
+    elif not isinstance(provenance, dict):
+        raise ValueError(f"Ungültige Provenienz in Evidenzdatei {json_path}.")
+    elif provenance.get("analysis_sha256") and provenance["analysis_sha256"] != analysis_fingerprint(cfg):
+        raise ValueError(
+            f"Analyse-Fingerprint von {json_path} passt nicht zur aktuellen Config. "
+            "Extraktion/Merge mit dieser Config erneut ausführen oder die Herkunft manuell prüfen."
+        )
+    elif not provenance.get("analysis_sha256") or provenance.get("legacy_inputs"):
+        _LOGGER.warning(
+            "Evidenzdatei %s enthält nicht vollständig prüfbare Provenienz.",
+            json_path,
+        )
     items = raw.get("evidences", [])
     out: List[ProcessEvidence] = []
     for item in items:
@@ -202,7 +224,20 @@ def merge_evidence_batches(
     out_file.parent.mkdir(parents=True, exist_ok=True)
 
     loaded: List[Tuple[str, ProcessEvidence]] = []
+    legacy_inputs = False
+    source_records = set()
     for label, path in inputs:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        provenance = raw.get("provenance")
+        legacy_inputs = legacy_inputs or not (
+            isinstance(provenance, dict) and provenance.get("analysis_sha256")
+        )
+        if isinstance(provenance, dict):
+            if provenance.get("source_id") and provenance.get("source_sha256"):
+                source_records.add((provenance["source_id"], provenance["source_sha256"]))
+            for record in provenance.get("sources", []):
+                if record.get("source_id") and record.get("source_sha256"):
+                    source_records.add((record["source_id"], record["source_sha256"]))
         for ev in load_evidences_compat(path, cfg):
             loaded.append((label, ev))
 
@@ -354,6 +389,15 @@ def merge_evidence_batches(
     batch = CaseExtractionBatch(
         source_document=f"merged_{cfg.project_name}",
         evidences=merged_evidences,
+        provenance={
+            "analysis_mode": cfg.analysis_mode,
+            "analysis_sha256": analysis_fingerprint(cfg),
+            "legacy_inputs": legacy_inputs,
+            "sources": [
+                {"source_id": source_id, "source_sha256": source_sha256}
+                for source_id, source_sha256 in sorted(source_records)
+            ],
+        },
     )
     atomic_write_text(out_file, batch.model_dump_json(indent=2) + "\n")
 

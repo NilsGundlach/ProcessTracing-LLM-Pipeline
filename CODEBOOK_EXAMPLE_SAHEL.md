@@ -46,7 +46,7 @@ Es gelten die allgemeinen, themenunabhängigen Regeln aus [`CODEBOOK.md`](CODEBO
 8. `H3_Staatliche_Repression -> 5_Territoriale_Gewaltkonkurrenz`
 
 ### 3. Abgrenzungsregeln
-Codiere 4_Governance_Substitution nur bei Schutz, Schlichtung oder Zakat-Abgaben (rule_flag_checked=true), niemals bei reinen Kampfhandlungen. Codiere H3_Staatliche_Repression -> 5_Territoriale_Gewaltkonkurrenz bei reaktiver Mobilisierung nach Armee-Übergriffen mit mechanism_direction='ambivalent_oder_gegenbeleg' gegen H1.
+Codiere 4_Governance_Substitution nur bei Schutz, Schlichtung oder Zakat-Abgaben (rule_flag_checked=true), niemals bei reinen Kampfhandlungen. Staatliche Repression mit explizit belegter reaktiver Mobilisierung wird als `stuetzt_H3` separat dokumentiert; sie ist nicht automatisch ein Gegenbeleg zu H1 oder H2. Das H3-Supplement wertet diese Belege deskriptiv aus, solange kein theoretisch begründeter, vollständiger Modellraum samt Likelihoods für H3 und Interaktionen vorliegt.
 
 ### 4. Bayesianische Parameter (`gamma_within_study = 0.5`)
 - **Prior:** `H1_rein`=0.333, `H2_rein`=0.333, `H1xH2_interaktion`=0.333

@@ -121,25 +121,35 @@ def generate_project_codebook(
             no_conflation,
         ])
 
-    hyps = cfg.bayesian.hypotheses
-    prior_str = ", ".join(f"`{h}`={cfg.bayesian.prior[h]:.3f}" for h in hyps)
-    lines.extend([
-        "",
-        f"### 4. Bayesianische Parameter (`gamma_within_study = {cfg.bayesian.gamma_within_study}`)",
-        f"- **Prior:** {prior_str}",
-        "",
-        "| Evidenztyp \\| Richtung | " + " | ".join(f"`{h}`" for h in hyps) + " |",
-        "| :--- | " + " | ".join(":---:" for _ in hyps) + " |",
-    ])
-    for key, lmap in cfg.bayesian.likelihoods.items():
-        vals = " | ".join(f"`{lmap[h]:.2f}`" for h in hyps)
-        lines.append(f"| `{key}` | {vals} |")
+    if cfg.bayesian is None:
+        lines.extend([
+            "",
+            "### 4. Deskriptiver Auswertungsmodus",
+            "Es werden verifizierte Belege nach Untersuchungseinheit, Phase, Testtyp und Richtung gezählt. "
+            "Es werden keine Priors, Likelihoods oder Hypothesen-Posteriors berechnet.",
+            f"- **Evidenztests:** {', '.join(f'`{value}`' for value in cfg.test_types)}",
+            f"- **Evidenzrichtungen:** {', '.join(f'`{value}`' for value in cfg.mechanism_directions)}",
+        ])
+    else:
+        hyps = cfg.bayesian.hypotheses
+        prior_str = ", ".join(f"`{h}`={cfg.bayesian.prior[h]:.3f}" for h in hyps)
+        lines.extend([
+            "",
+            f"### 4. Bayesianische Parameter (`gamma_within_study = {cfg.bayesian.gamma_within_study}`)",
+            f"- **Prior:** {prior_str}",
+            "",
+            "| Evidenztyp \\| Richtung | " + " | ".join(f"`{h}`" for h in hyps) + " |",
+            "| :--- | " + " | ".join(":---:" for _ in hyps) + " |",
+        ])
+        for key, lmap in cfg.bayesian.likelihoods.items():
+            vals = " | ".join(f"`{lmap[h]:.2f}`" for h in hyps)
+            lines.append(f"| `{key}` | {vals} |")
 
-    if cfg.bayesian.absence_rules:
-        lines.extend(["", "**Absence-of-Evidence-Regeln:**"])
-        for rule in cfg.bayesian.absence_rules:
-            rvals = ", ".join(f"`{h}`={rule.likelihoods[h]:.2f}" for h in hyps)
-            lines.append(f"- `{rule.name}`: {rvals}")
+        if cfg.bayesian.absence_rules:
+            lines.extend(["", "**Absence-of-Evidence-Regeln:**"])
+            for rule in cfg.bayesian.absence_rules:
+                rvals = ", ".join(f"`{h}`={rule.likelihoods[h]:.2f}" for h in hyps)
+                lines.append(f"- `{rule.name}`: {rvals}")
 
     atomic_write_text(out_file, "\n".join(lines) + "\n")
     return out_file

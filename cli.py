@@ -1,18 +1,26 @@
 """Einheitlicher CLI-Einstiegspunkt für die generische Process-Tracing-Pipeline."""
 
 import argparse
+import hashlib
 import json
 import logging
 import re
 from pathlib import Path
 
-from pipeline.bayes_3h import compute_multi_hypothesis_posteriors, compute_sensitivity_and_woe
+from pipeline.bayes_3h import (
+    compute_control_node_diagnostics,
+    compute_descriptive_summary,
+    compute_multi_hypothesis_posteriors,
+    compute_sensitivity_and_woe,
+)
 from pipeline.codebook import generate_project_codebook
-from pipeline.config_loader import load_config
+from pipeline.config_loader import analysis_fingerprint, check_likelihood_discrimination, load_config
 from pipeline.extraction import run_source_extraction
 from pipeline.intercoder import compare_batches
 from pipeline.merge import load_evidences_compat, merge_evidence_batches
+from pipeline.models import CoverageManifest
 from pipeline.provider_env import load_provider_env
+from pipeline.qa_checks import atomic_write_text
 
 
 def _bounded_unit_interval(value: str) -> float:
@@ -53,7 +61,9 @@ def main():
 
     p_ana = sub.add_parser("analyze", help="Berechnet Hypothesen-Posteriors auf verifizierten Belegen")
     p_ana.add_argument("--input", required=True, help="Pfad zur verifizierten Evidenz-JSON")
-    p_ana.add_argument("--alpha", type=float, default=1.0, help="Konservativitätsfaktor (0, 1]")
+    p_ana.add_argument("--alpha", type=float, help="Konservativitätsfaktor (0, 1]")
+    p_ana.add_argument("--coverage", help="JSON-Manifest vollständig geprüfter Quellen je Einheit und Phase")
+    p_ana.add_argument("--source", help="Quell-Datei zur SHA-256-Prüfung bei Einzelquellen-Extraktionen")
     p_ana.add_argument("--sensitivity", action="store_true", help="Ergänzt Weight-of-Evidence (dB) sowie Alpha-/Prior-Sensitivitätsanalyse")
 
     p_ic = sub.add_parser("intercoder", help="Vergleicht zwei Extraktions-JSONs (Kanten-Jaccard & Richtung)")
@@ -104,26 +114,99 @@ def main():
     p_ext.add_argument("--delay", type=float, help="Pause zwischen API-Anfragen in Sekunden")
     p_ext.add_argument("--quote-threshold", type=float, help="Zitat-Overlap-Schwelle (0 bis 1)")
     p_ext.add_argument("--resume", action="store_true", help="Gültige Chunk-Checkpoints wiederverwenden")
+    p_ext.add_argument(
+        "--keep-checkpoints",
+        action="store_true",
+        help="Erfolgreiche Chunk-Checkpoints behalten (Standard: nach vollständigem Lauf entfernen)",
+    )
+    p_ext.add_argument(
+        "--combined-output",
+        help="Optionaler aggregierter JSON-Pfad bei Verzeichnis-Input (Standard: kein Duplikat erzeugen)",
+    )
     p_ext.add_argument("--dry-run", action="store_true", help="Quelle und Chunks prüfen, keine API-Aufrufe")
 
     args = parser.parse_args()
     cfg = load_config(args.config)
 
     if args.command == "validate-config":
+        hypothesis_summary = (
+            f"{len(cfg.bayesian.hypotheses)} Hypothesen"
+            if cfg.bayesian is not None
+            else "deskriptiver Modus"
+        )
         print(
             f"Config OK: {cfg.project_name} (v{cfg.schema_version}), "
-            f"{len(cfg.bayesian.hypotheses)} Hypothesen, {len(cfg.allowed_edges)} Kanten"
+            f"{hypothesis_summary}, {len(cfg.allowed_edges)} Kanten"
         )
+        for warn in check_likelihood_discrimination(cfg):
+            print(f"WARNING (Trennschärfe): {warn}")
         return
 
     if args.command == "analyze":
         evs = load_evidences_compat(args.input, cfg)
-        res = compute_multi_hypothesis_posteriors(cfg, evs, conservatism=args.alpha)
+        if args.source:
+            raw = json.loads(Path(args.input).read_text(encoding="utf-8"))
+            provenance = raw.get("provenance") or {}
+            expected_hash = provenance.get("source_sha256")
+            source_records = provenance.get("sources", [])
+            if not expected_hash and len(source_records) == 1:
+                expected_hash = source_records[0].get("source_sha256")
+            if not expected_hash:
+                raise SystemExit(
+                    "--source kann nur für eine Provenienz mit genau einer gespeicherten Quelle verwendet werden."
+                )
+            digest = hashlib.sha256()
+            with Path(args.source).open("rb") as source_file:
+                for block in iter(lambda: source_file.read(1024 * 1024), b""):
+                    digest.update(block)
+            if digest.hexdigest() != expected_hash:
+                raise SystemExit("Der SHA-256-Hash der Quelle stimmt nicht mit der Evidenz-Provenienz überein.")
+
+        coverage = None
+        if args.coverage:
+            manifest = CoverageManifest.model_validate_json(
+                Path(args.coverage).read_text(encoding="utf-8")
+            )
+            if manifest.project_name != cfg.project_name:
+                raise SystemExit(
+                    f"Coverage-Projekt '{manifest.project_name}' passt nicht zu Config '{cfg.project_name}'."
+                )
+            for record in manifest.records:
+                if record.case_unit not in cfg.case_units or record.phase not in cfg.phases:
+                    raise SystemExit(
+                        f"Unbekannter Coverage-Scope: {record.case_unit}/{record.phase}."
+                    )
+            coverage = {
+                (record.case_unit, record.phase)
+                for record in manifest.records
+                if record.complete
+            }
+
+        if cfg.analysis_mode == "descriptive":
+            if args.sensitivity or args.alpha is not None:
+                raise SystemExit("--alpha und --sensitivity sind im deskriptiven Analysemodus nicht verfügbar.")
+            desc = compute_descriptive_summary(cfg, evs)
+            if cfg.control_nodes:
+                desc["control_diagnostics"] = compute_control_node_diagnostics(cfg, evs)
+            print(json.dumps(desc, ensure_ascii=False, indent=2))
+            return
+
+        if cfg.bayesian is None:
+            raise SystemExit("Bayesianische Analyse benötigt eine Bayesian-Konfiguration.")
+        alpha = 1.0 if args.alpha is None else args.alpha
+        res = compute_multi_hypothesis_posteriors(
+            cfg,
+            evs,
+            conservatism=alpha,
+            coverage=coverage,
+        )
         if args.sensitivity:
             payload = {
                 "posteriors": res,
-                "diagnostics": compute_sensitivity_and_woe(cfg, evs),
+                "diagnostics": compute_sensitivity_and_woe(cfg, evs, coverage=coverage),
             }
+            if cfg.control_nodes:
+                payload["control_diagnostics"] = compute_control_node_diagnostics(cfg, evs)
             print(json.dumps(payload, ensure_ascii=False, indent=2))
             return
         print(json.dumps(res, ensure_ascii=False, indent=2))
@@ -175,7 +258,6 @@ def main():
         input_path = Path(args.input)
         if input_path.is_dir():
             out_dir = Path(args.output)
-            out_dir.mkdir(parents=True, exist_ok=True)
             source_files = sorted(
                 p for p in input_path.iterdir()
                 if p.is_file()
@@ -184,55 +266,117 @@ def main():
             )
             if not source_files:
                 raise SystemExit(f"Keine Quellen (.md/.markdown/.pdf) in '{input_path}' gefunden.")
-            all_evs = []
-            failed_total = 0
-            for src_file in source_files:
-                sid = re.sub(r"[^A-Za-z0-9_.-]+", "_", src_file.stem).strip("_")
-                if not sid:
-                    raise SystemExit(
-                        f"Aus dem Dateinamen '{src_file.name}' konnte keine stabile source_id abgeleitet werden."
-                    )
-                if args.source_id:
-                    raise SystemExit(
-                        "--source-id darf nicht mit einem Verzeichnis-Input verwendet werden; "
-                        "IDs werden pro Quelldatei stabil abgeleitet."
-                    )
-                out_json = out_dir / f"{sid}.json"
-                res = run_source_extraction(
-                    cfg,
-                    src_file,
-                    out_json,
-                    provider=args.provider,
-                    model=args.model,
-                    source_id=sid,
-                    delay_s=args.delay,
-                    quote_threshold=args.quote_threshold,
-                    resume=args.resume,
-                    dry_run=args.dry_run,
+            if args.source_id:
+                raise SystemExit(
+                    "--source-id darf nicht mit einem Verzeichnis-Input verwendet werden; "
+                    "IDs werden pro Quelldatei stabil abgeleitet."
                 )
+            source_ids = [
+                re.sub(r"[^A-Za-z0-9_.-]+", "_", src_file.stem).strip("_")
+                for src_file in source_files
+            ]
+            if any(not sid for sid in source_ids):
+                raise SystemExit("Mindestens ein Dateiname ergibt keine stabile source_id.")
+            folded_source_ids = [sid.casefold() for sid in source_ids]
+            if len(set(folded_source_ids)) != len(source_ids):
+                raise SystemExit(
+                    "Kollision: Mehrere Quelldateien ergeben nach Normalisierung dieselbe source_id."
+                )
+            if "all_candidates" in folded_source_ids:
+                raise SystemExit(
+                    "Kollision: 'all_candidates.json' ist für aggregierte Ausgaben reserviert."
+                )
+            combined_path = Path(args.combined_output).resolve() if args.combined_output else None
+            if combined_path:
+                if combined_path.suffix.lower() != ".json":
+                    raise SystemExit("--combined-output muss auf eine .json-Datei zeigen.")
+                reserved_paths = {src.resolve() for src in source_files}
+                for sid in source_ids:
+                    candidate = out_dir / f"{sid}.json"
+                    reserved_paths.update(
+                        {
+                            candidate.resolve(),
+                            candidate.with_suffix(".meta.json").resolve(),
+                            candidate.with_name(f"{candidate.stem}_review.md").resolve(),
+                        }
+                    )
+                if combined_path in reserved_paths:
+                    raise SystemExit("--combined-output kollidiert mit einer Quelle oder Einzelausgabe.")
+            out_dir.mkdir(parents=True, exist_ok=True)
+            default_aggregate = out_dir / "all_candidates.json"
+            if combined_path is None and default_aggregate.is_file():
+                print(
+                    f"WARNING: Vorhandenes Aggregat bleibt unverändert und ist nicht Teil dieses Laufs: "
+                    f"{default_aggregate}"
+                )
+            all_evs = []
+            source_hashes = []
+            failed_total = 0
+            for src_file, sid in zip(source_files, source_ids):
+                out_json = out_dir / f"{sid}.json"
+                try:
+                    res = run_source_extraction(
+                        cfg,
+                        src_file,
+                        out_json,
+                        provider=args.provider,
+                        model=args.model,
+                        source_id=sid,
+                        delay_s=args.delay,
+                        quote_threshold=args.quote_threshold,
+                        resume=args.resume,
+                        keep_checkpoints=args.keep_checkpoints,
+                        dry_run=args.dry_run,
+                    )
+                except ValueError as exc:
+                    print(f"[{sid}] SKIP: {exc}")
+                    if out_json.is_file():
+                        print(f"[{sid}] Vorhandene Kandidatendatei bleibt unverändert und wird nicht aggregiert.")
+                    failed_total += 1
+                    continue
                 print(
                     f"[{sid}] Chunks={res['processable_chunks']}, "
-                    f"Kandidaten={res['evidence_count']}, Fehler={len(res['failed_chunks'])}"
+                    f"Kandidaten={res.get('evidence_count', 0)}, Fehler={len(res.get('failed_chunks', []))}"
                 )
-                failed_total += len(res["failed_chunks"])
-                if not args.dry_run and out_json.is_file():
-                    all_evs.extend(json.loads(out_json.read_text(encoding="utf-8")).get("evidences", []))
-            if not args.dry_run:
-                combined_path = out_dir / "all_candidates.json"
-                combined_path.write_text(
+                failed_total += len(res.get("failed_chunks", []))
+            if failed_total:
+                if combined_path:
+                    print(f"Aggregat nicht aktualisiert: {combined_path}")
+                raise SystemExit(3)
+            if not args.dry_run and combined_path:
+                for sid in source_ids:
+                    result_path = out_dir / f"{sid}.json"
+                    batch_data = json.loads(result_path.read_text(encoding="utf-8"))
+                    all_evs.extend(batch_data.get("evidences", []))
+                    provenance = batch_data.get("provenance") or {}
+                    source_hashes.append(
+                        {
+                            "source_id": sid,
+                            "source_sha256": provenance.get("source_sha256"),
+                        }
+                    )
+                atomic_write_text(
+                    combined_path,
                     json.dumps(
-                        {"source_document": f"batch_{cfg.project_name}", "evidences": all_evs},
+                        {
+                            "source_document": f"batch_{cfg.project_name}",
+                            "evidences": all_evs,
+                            "provenance": {
+                                "analysis_mode": cfg.analysis_mode,
+                                "analysis_sha256": analysis_fingerprint(cfg),
+                                "sources": source_hashes,
+                            },
+                        },
                         indent=2,
                         ensure_ascii=False,
                     )
                     + "\n",
-                    encoding="utf-8",
                 )
                 print(f"Batch-Gesamt ({len(all_evs)} Kandidaten): {combined_path}")
-            if failed_total:
-                raise SystemExit(3)
             return
 
+        if args.combined_output:
+            raise SystemExit("--combined-output ist nur mit Verzeichnis-Input verfügbar.")
         result = run_source_extraction(
             cfg,
             args.input,
@@ -243,6 +387,7 @@ def main():
             delay_s=args.delay,
             quote_threshold=args.quote_threshold,
             resume=args.resume,
+            keep_checkpoints=args.keep_checkpoints,
             dry_run=args.dry_run,
         )
         if args.dry_run:

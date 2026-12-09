@@ -1,6 +1,7 @@
 {
   "project_name": "sahel_mv1_h3_supplement",
   "schema_version": "2.0.0",
+  "analysis_mode": "descriptive",
   "prompt_context": "Suche AUSSCHLIESSLICH nach expliziten Belegen für H3 (staatliche Repression, Armee-Übergriffe, willkürliche Verhaftungen oder Kollektivstrafen durch Sicherheitskräfte als reaktive Mobilisierungsursache für Gewaltkonkurrenz in Mali und Niger 2012-2020). Ignoriere alle anderen Kausalketten.",
   "case_units": [
     "Zentralmali",
@@ -24,34 +25,70 @@
     "2017-2020"
   ],
   "process_nodes": [
-    "H3_Staatliche_Repression",
-    "5_Territoriale_Gewaltkonkurrenz"
+    "1_Selektive_Allokation",
+    "2_Legitimitaetserosion",
+    "3_Elitenkooptation_Spaltung",
+    "4_Governance_Substitution",
+    "5_Territoriale_Gewaltkonkurrenz",
+    "H2_Exogener_Spillover",
+    "H3_Staatliche_Repression"
   ],
+  "control_nodes": ["H3_Staatliche_Repression"],
+  "outcome_nodes": ["5_Territoriale_Gewaltkonkurrenz"],
+  "coding_test_types": ["Hoop", "Smoking_Gun"],
+  "coding_directions": [
+    "stuetzt_H3",
+    "spricht_gegen_H3",
+    "ambivalent_oder_gegenbeleg"
+  ],
+  "node_definitions": {
+    "H3_Staatliche_Repression": {
+      "include": "Explizite staatliche oder staatlich verbündete Repression (FAMa/FDS, Ausnahmezustand, Dozos/Selbstverteidigungsmilizen), die zeitlich vor einer reaktiven Mobilisierung oder Legitimitätserosion liegt.",
+      "exclude": "Nicht mit bloßer Konfliktkoexistenz oder Gewaltkonkurrenz ohne belegten Repressions-/Mobilisierungsmechanismus gleichsetzen."
+    },
+    "5_Territoriale_Gewaltkonkurrenz": {
+      "include": "Belegte Rekrutierung, Mobilisierung oder Ausweitung bewaffneter Konkurrenz als Reaktion auf die Repression.",
+      "exclude": "Keine bloße zeitliche Nähe; der reaktive Zusammenhang muss aus dem Beleg hervorgehen."
+    }
+  },
   "allowed_edges": [
+    ["1_Selektive_Allokation", "H3_Staatliche_Repression"],
+    ["2_Legitimitaetserosion", "H3_Staatliche_Repression"],
+    ["H2_Exogener_Spillover", "H3_Staatliche_Repression"],
+    ["H3_Staatliche_Repression", "2_Legitimitaetserosion"],
+    ["H3_Staatliche_Repression", "3_Elitenkooptation_Spaltung"],
+    ["H3_Staatliche_Repression", "4_Governance_Substitution"],
     ["H3_Staatliche_Repression", "5_Territoriale_Gewaltkonkurrenz"]
   ],
   "coding_rules": {
     "hoop_edges": [
-      ["H3_Staatliche_Repression", "5_Territoriale_Gewaltkonkurrenz"]
+      ["H3_Staatliche_Repression", "5_Territoriale_Gewaltkonkurrenz"],
+      ["H3_Staatliche_Repression", "2_Legitimitaetserosion"]
     ],
-    "smoking_gun_edges": [],
+    "smoking_gun_edges": [
+      ["H3_Staatliche_Repression", "4_Governance_Substitution"],
+      ["H3_Staatliche_Repression", "3_Elitenkooptation_Spaltung"]
+    ],
     "required_flags": [],
-    "incompatible_directions": [],
-    "no_conflation_note": "Codiere ausschließlich explizite Belege für staatliche Repression bzw. Übergriffe durch Sicherheitskräfte (Armee, Gendarmerie, Milizen im Staatsauftrag) als Auslöser reaktiver Mobilisierung (mechanism_direction='ambivalent_oder_gegenbeleg')."
-  },
-  "bayesian": {
-    "hypotheses": ["H1_rein", "H2_rein", "H1xH2_interaktion"],
-    "prior": {
-      "H1_rein": 0.3333333333333333,
-      "H2_rein": 0.3333333333333333,
-      "H1xH2_interaktion": 0.3333333333333333
-    },
-    "gamma_within_study": 0.50,
-    "likelihoods": {
-      "Smoking_Gun|ambivalent_oder_gegenbeleg": {"H1_rein": 0.40, "H2_rein": 0.40, "H1xH2_interaktion": 0.60},
-      "Hoop|ambivalent_oder_gegenbeleg": {"H1_rein": 0.45, "H2_rein": 0.45, "H1xH2_interaktion": 0.60}
-    },
-    "absence_rules": []
+    "edge_direction_rules": [
+      {
+        "edges": [
+          ["1_Selektive_Allokation", "H3_Staatliche_Repression"],
+          ["2_Legitimitaetserosion", "H3_Staatliche_Repression"],
+          ["H2_Exogener_Spillover", "H3_Staatliche_Repression"],
+          ["H3_Staatliche_Repression", "2_Legitimitaetserosion"],
+          ["H3_Staatliche_Repression", "3_Elitenkooptation_Spaltung"],
+          ["H3_Staatliche_Repression", "4_Governance_Substitution"],
+          ["H3_Staatliche_Repression", "5_Territoriale_Gewaltkonkurrenz"]
+        ],
+        "allowed_directions": [
+          "stuetzt_H3",
+          "spricht_gegen_H3",
+          "ambivalent_oder_gegenbeleg"
+        ]
+      }
+    ],
+    "no_conflation_note": "Codiere stuetzt_H3 nur, wenn der reaktive Mobilisierungsmechanismus im Text explizit belegt ist. Staatliche Übergriffe ohne belegte Folge sind kein Beleg für die vollständige Kausalkante."
   },
   "qa_settings": {
     "pages_per_chunk": 3,
