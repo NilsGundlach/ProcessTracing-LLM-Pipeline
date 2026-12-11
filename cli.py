@@ -7,20 +7,28 @@ import logging
 import re
 from pathlib import Path
 
+from pipeline.audit import audit_corpus, build_coverage_template
 from pipeline.bayes_3h import (
+    cap_evidences_per_study,
     compute_control_node_diagnostics,
     compute_descriptive_summary,
     compute_multi_hypothesis_posteriors,
+    compute_robustness_matrix,
     compute_sensitivity_and_woe,
 )
 from pipeline.codebook import generate_project_codebook
-from pipeline.config_loader import analysis_fingerprint, check_likelihood_discrimination, load_config
+from pipeline.config_loader import (
+    analysis_fingerprint,
+    check_likelihood_discrimination,
+    load_config,
+)
+from pipeline.constants import DEFAULT_MAX_PER_STUDY
 from pipeline.extraction import run_source_extraction
 from pipeline.intercoder import compare_batches
 from pipeline.merge import load_evidences_compat, merge_evidence_batches
 from pipeline.models import CoverageManifest
 from pipeline.provider_env import load_provider_env
-from pipeline.qa_checks import atomic_write_text
+from pipeline.qa_checks import atomic_write_text, read_text_long
 
 
 def _bounded_unit_interval(value: str) -> float:
@@ -30,6 +38,13 @@ def _bounded_unit_interval(value: str) -> float:
         raise argparse.ArgumentTypeError("Wert muss eine Zahl zwischen 0 und 1 sein.") from exc
     if not 0.0 <= parsed <= 1.0:
         raise argparse.ArgumentTypeError("Wert muss zwischen 0 und 1 liegen.")
+    return parsed
+
+
+def _positive_unit_interval(value: str) -> float:
+    parsed = _bounded_unit_interval(value)
+    if parsed <= 0.0:
+        raise argparse.ArgumentTypeError("Wert muss größer als 0 und höchstens 1 sein.")
     return parsed
 
 
@@ -61,10 +76,20 @@ def main():
 
     p_ana = sub.add_parser("analyze", help="Berechnet Hypothesen-Posteriors auf verifizierten Belegen")
     p_ana.add_argument("--input", required=True, help="Pfad zur verifizierten Evidenz-JSON")
-    p_ana.add_argument("--alpha", type=float, help="Konservativitätsfaktor (0, 1]")
+    p_ana.add_argument("--alpha", type=_positive_unit_interval, help="Konservativitätsfaktor (0, 1]")
     p_ana.add_argument("--coverage", help="JSON-Manifest vollständig geprüfter Quellen je Einheit und Phase")
     p_ana.add_argument("--source", help="Quell-Datei zur SHA-256-Prüfung bei Einzelquellen-Extraktionen")
     p_ana.add_argument("--sensitivity", action="store_true", help="Ergänzt Weight-of-Evidence (dB) sowie Alpha-/Prior-Sensitivitätsanalyse")
+    p_ana.add_argument("--max-per-study", type=_positive_int, help="Begrenzt Belege deterministisch auf max. N je (case_unit, source_id)")
+    p_ana.add_argument("--robustness", action="store_true", help="Ergänzt Gleichgewichtung (schwächster Testtyp), Pro-Studie-Deckelung und 1-Stimme-pro-Studie-Profil")
+    p_ana.add_argument("--compare-config", help="Optionale Alternativ-Config zum Vergleich zweier Likelihood-Matrizen (stable_across_configs)")
+
+    p_aud = sub.add_parser("audit-corpus", help="Prüft verifizierte Belege auf Phasenschiefe, Quellenkonzentration, Testtyp-Inflation, Zitat-Dubletten und Sprach-Confounding")
+    p_aud.add_argument("--input", required=True, help="Pfad zur verifizierten Evidenz-JSON")
+
+    p_cov = sub.add_parser("coverage-template", help="Erzeugt ein vorbefülltes Coverage-Manifest-Gerüst (complete=false) für Abwesenheitstests")
+    p_cov.add_argument("--input", required=True, help="Pfad zur verifizierten Evidenz-JSON")
+    p_cov.add_argument("--output", required=True, help="Ausgabepfad für das Coverage-Manifest-Gerüst")
 
     p_ic = sub.add_parser("intercoder", help="Vergleicht zwei Extraktions-JSONs (Kanten-Jaccard & Richtung)")
     p_ic.add_argument("--file-a", required=True)
@@ -90,6 +115,12 @@ def main():
         choices=("all", "majority"),
         default="all",
         help="Konfliktbehandlung im Cluster: 'all' (alle Varianten) oder 'majority' (1 Mehrheitskandidat)",
+    )
+    p_mrg.add_argument(
+        "--spot-check-dropped",
+        type=int,
+        default=0,
+        help="Erzeugt eine deterministische Recall-Stichprobe (max. N, Gegenbelege priorisiert) der per Quorum ausgefilterten Kandidaten",
     )
 
     p_cb = sub.add_parser("codebook", help="Erzeugt automatisch ein Projekt-Codebuch aus Config & Quellenmanifest")
@@ -145,7 +176,7 @@ def main():
     if args.command == "analyze":
         evs = load_evidences_compat(args.input, cfg)
         if args.source:
-            raw = json.loads(Path(args.input).read_text(encoding="utf-8"))
+            raw = json.loads(read_text_long(args.input))
             provenance = raw.get("provenance") or {}
             expected_hash = provenance.get("source_sha256")
             source_records = provenance.get("sources", [])
@@ -164,9 +195,7 @@ def main():
 
         coverage = None
         if args.coverage:
-            manifest = CoverageManifest.model_validate_json(
-                Path(args.coverage).read_text(encoding="utf-8")
-            )
+            manifest = CoverageManifest.model_validate_json(read_text_long(args.coverage))
             if manifest.project_name != cfg.project_name:
                 raise SystemExit(
                     f"Coverage-Projekt '{manifest.project_name}' passt nicht zu Config '{cfg.project_name}'."
@@ -194,22 +223,71 @@ def main():
         if cfg.bayesian is None:
             raise SystemExit("Bayesianische Analyse benötigt eine Bayesian-Konfiguration.")
         alpha = 1.0 if args.alpha is None else args.alpha
+        evs_for_bayes = cap_evidences_per_study(evs, args.max_per_study) if args.max_per_study else evs
         res = compute_multi_hypothesis_posteriors(
             cfg,
-            evs,
+            evs_for_bayes,
             conservatism=alpha,
             coverage=coverage,
         )
-        if args.sensitivity:
-            payload = {
-                "posteriors": res,
-                "diagnostics": compute_sensitivity_and_woe(cfg, evs, coverage=coverage),
-            }
+        if args.sensitivity or args.robustness or args.compare_config or cfg.iteration_stage:
+            payload = {"posteriors": res}
+            if cfg.iteration_stage:
+                payload["iteration_stage"] = cfg.iteration_stage
+            if args.sensitivity:
+                payload["diagnostics"] = compute_sensitivity_and_woe(cfg, evs_for_bayes, coverage=coverage)
+            if args.robustness:
+                payload["robustness"] = compute_robustness_matrix(
+                    cfg,
+                    evs,
+                    conservatism=alpha,
+                    max_per_study=args.max_per_study or DEFAULT_MAX_PER_STUDY,
+                    coverage=coverage,
+                )
+            if args.compare_config:
+                alt_cfg = load_config(args.compare_config)
+                if alt_cfg.analysis_mode != "bayesian" or alt_cfg.bayesian is None:
+                    raise SystemExit("--compare-config benötigt eine Bayesianische Alternativ-Config.")
+                alt_res = compute_multi_hypothesis_posteriors(
+                    alt_cfg,
+                    evs_for_bayes,
+                    conservatism=alpha,
+                    coverage=coverage,
+                )
+                cmp_units = {}
+                for unit in cfg.target_case_units:
+                    p_probs = res.get(unit, {}).get("probs", {})
+                    a_probs = alt_res.get(unit, {}).get("probs", {})
+                    p_top = max(p_probs, key=p_probs.get) if p_probs else None
+                    a_top = max(a_probs, key=a_probs.get) if a_probs else None
+                    cmp_units[unit] = {
+                        "primary_top": p_top,
+                        "alternate_top": a_top,
+                        "stable_across_configs": (p_top == a_top),
+                    }
+                payload["config_comparison"] = {
+                    "primary_config": cfg.project_name,
+                    "alternate_config": alt_cfg.project_name,
+                    "alternate_posteriors": alt_res,
+                    "stability": cmp_units,
+                }
             if cfg.control_nodes:
-                payload["control_diagnostics"] = compute_control_node_diagnostics(cfg, evs)
+                payload["control_diagnostics"] = compute_control_node_diagnostics(cfg, evs_for_bayes)
             print(json.dumps(payload, ensure_ascii=False, indent=2))
             return
         print(json.dumps(res, ensure_ascii=False, indent=2))
+        return
+
+    if args.command == "audit-corpus":
+        evs = load_evidences_compat(args.input, cfg)
+        print(json.dumps(audit_corpus(cfg, evs), ensure_ascii=False, indent=2))
+        return
+
+    if args.command == "coverage-template":
+        evs = load_evidences_compat(args.input, cfg)
+        tpl = build_coverage_template(cfg, evs)
+        atomic_write_text(Path(args.output), json.dumps(tpl, ensure_ascii=False, indent=2) + "\n")
+        print(f"Coverage-Template geschrieben ({len(tpl['records'])} Scopes, complete=false): {args.output}")
         return
 
     if args.command == "intercoder":
@@ -227,6 +305,7 @@ def main():
             quote_similarity=args.quote_similarity,
             min_coders=args.min_coders,
             conflict_policy=args.conflict_policy,
+            spot_check_dropped=max(0, args.spot_check_dropped),
         )
         print(json.dumps(stats, ensure_ascii=False, indent=2))
         return
@@ -346,7 +425,7 @@ def main():
             if not args.dry_run and combined_path:
                 for sid in source_ids:
                     result_path = out_dir / f"{sid}.json"
-                    batch_data = json.loads(result_path.read_text(encoding="utf-8"))
+                    batch_data = json.loads(read_text_long(result_path))
                     all_evs.extend(batch_data.get("evidences", []))
                     provenance = batch_data.get("provenance") or {}
                     source_hashes.append(

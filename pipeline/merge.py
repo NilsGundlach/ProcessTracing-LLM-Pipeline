@@ -3,14 +3,17 @@
 import json
 import logging
 import math
+import random
 import re
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
 
 from pipeline.config_loader import PipelineConfig, analysis_fingerprint
+from pipeline.constants import SPOT_CHECK_SEED
+from pipeline.helpers import is_non_directional
 from pipeline.models import CaseExtractionBatch, ProcessEvidence
-from pipeline.qa_checks import atomic_write_text
+from pipeline.qa_checks import atomic_write_text, read_text_long
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -18,7 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 
 def load_evidences_compat(json_path: str | Path, cfg: PipelineConfig) -> List[ProcessEvidence]:
     """Lädt sowohl das generische Schema (case_unit) als auch Alt-Exporte (region)."""
-    raw = json.loads(Path(json_path).read_text(encoding="utf-8"))
+    raw = json.loads(read_text_long(json_path))
     provenance = raw.get("provenance")
     if provenance is None:
         _LOGGER.warning(
@@ -108,7 +111,7 @@ def _extract_clarification_reasons(
     reasons: List[str] = []
     if status == "Konflikt":
         reasons.append(conflict_summary or "Modell-Konflikt bei Testtyp oder Richtung")
-    if "ambivalent" in ev.mechanism_direction.lower() or "gegenbeleg" in ev.mechanism_direction.lower():
+    if is_non_directional(ev.mechanism_direction):
         reasons.append(f"Gegenbeleg/Ambivalenz ({ev.mechanism_direction}) fachlich prüfen")
     if cfg.target_case_units and ev.case_unit not in cfg.target_case_units:
         reasons.append(f"Kontext-/Fallback-Einheit '{ev.case_unit}' (außerhalb target_case_units)")
@@ -203,6 +206,7 @@ def merge_evidence_batches(
     quote_similarity: float = 0.78,
     min_coders: int = 1,
     conflict_policy: str = "all",
+    spot_check_dropped: int = 0,
 ) -> dict:
     """Führt mehrere Extraktions-JSONs (Quellen/Modelle) themenunabhängig zusammen."""
     if not math.isfinite(quote_similarity) or not 0.0 <= quote_similarity <= 1.0:
@@ -227,7 +231,7 @@ def merge_evidence_batches(
     legacy_inputs = False
     source_records = set()
     for label, path in inputs:
-        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        raw = json.loads(read_text_long(path))
         provenance = raw.get("provenance")
         legacy_inputs = legacy_inputs or not (
             isinstance(provenance, dict) and provenance.get("analysis_sha256")
@@ -288,11 +292,14 @@ def merge_evidence_batches(
     conflict_count = 0
     single_coder_count = 0
     filtered_by_quorum = 0
+    dropped_clusters: List[Tuple[str, ProcessEvidence]] = []
 
     for idx, cluster in enumerate(clusters, start=1):
         coders = sorted({lbl for lbl, _ in cluster})
         if len(coders) < min_coders:
             filtered_by_quorum += 1
+            rep_lbl, rep_ev = cluster[0]
+            dropped_clusters.append((rep_lbl, rep_ev))
             continue
         coder_str = ", ".join(coders)
         sigs = {
@@ -415,4 +422,30 @@ def merge_evidence_batches(
         "review_path": str(review_file),
     }
     _write_merged_review(review_file, merged_entries, stats, cfg)
+    if spot_check_dropped > 0 and dropped_clusters:
+        rng = random.Random(SPOT_CHECK_SEED)
+        contra_pool = [x for x in dropped_clusters if is_non_directional(x[1].mechanism_direction)]
+        other_pool = [x for x in dropped_clusters if x not in contra_pool]
+        rng.shuffle(contra_pool)
+        rng.shuffle(other_pool)
+        sample = (contra_pool + other_pool)[:spot_check_dropped]
+        sc_file = out_file.with_name(f"{out_file.stem}_dropped_spotcheck.md")
+        sc_lines = [
+            f"# Blind-/Recall-Stichprobe ausgefilterter Quorum-Kandidaten ({cfg.project_name})",
+            "",
+            f"> **Zweck:** Stichprobenkontrolle des Recall-Risikos (`min_coders = {min_coders}`, "
+            f"`{filtered_by_quorum}` ausgefilterte Cluster; `{len(sample)}` gezogen, Gegenbelege priorisiert, Seed `{SPOT_CHECK_SEED}`).",
+            "",
+        ]
+        for s_idx, (lbl, ev) in enumerate(sample, 1):
+            q_clean = (ev.evidence_quote or "").replace("\n", " ").strip()
+            sc_lines.append(
+                f"## {s_idx}. `{ev.source_id or ev.source_citation}` ({ev.case_unit}, {ev.phase})\n"
+                f"- **Coder:** `{lbl}` | **Kante:** `{ev.source_node} -> {ev.target_node}` | "
+                f"**Test:** `{ev.test_type}` | **Richtung:** `{ev.mechanism_direction}`\n"
+                f"- **Zitat:** {q_clean}\n"
+            )
+        atomic_write_text(sc_file, "\n".join(sc_lines) + "\n")
+        stats["spot_check_path"] = str(sc_file)
+        stats["spot_check_count"] = len(sample)
     return stats

@@ -234,3 +234,227 @@ class TestConfigAndMath(unittest.TestCase):
         bad_cfg["control_nodes"] = ["nonexistent"]
         with self.assertRaises(ValidationError):
             PipelineConfig.model_validate(bad_cfg)
+
+    def test_cap_evidences_per_study_and_robustness_matrix(self):
+        from pipeline.bayes_3h import cap_evidences_per_study, compute_robustness_matrix
+        from pipeline.models import ProcessEvidence
+
+        raw_cfg = _generic_config()
+        raw_cfg["coding_rules"]["required_flags"] = []
+        raw_cfg["bayesian"]["likelihoods"]["Trace|ambivalent"] = {"mechanism-a": 0.45, "mechanism-b": 0.45}
+        cfg = PipelineConfig.model_validate(raw_cfg)
+        unit = cfg.target_case_units[0]
+        phase = cfg.target_phases[0]
+        src, dst = cfg.allowed_edges[0]
+        t_type = cfg.bayesian.test_types[0] if hasattr(cfg.bayesian, "test_types") else "Trace"
+        evs = [
+            ProcessEvidence(
+                evidence_id=f"S1-{i}",
+                case_unit=unit,
+                phase=phase,
+                source_node=src,
+                target_node=dst,
+                test_type=t_type,
+                mechanism_direction="supports-a",
+                evidence_quote=f"empirical quote from big study item {i}",
+                source_citation="BigStudy, 2024",
+                source_id="BigStudy",
+                verified_by_human=True,
+            )
+            for i in range(10)
+        ] + [
+            ProcessEvidence(
+                evidence_id="S2-1",
+                case_unit=unit,
+                phase=phase,
+                source_node=src,
+                target_node=dst,
+                test_type=t_type,
+                mechanism_direction="supports-a",
+                evidence_quote="empirical quote from small study item 1",
+                source_citation="SmallStudy, 2024",
+                source_id="SmallStudy",
+                verified_by_human=True,
+            )
+        ]
+        capped = cap_evidences_per_study(evs, max_per_study=3)
+        self.assertEqual(len([e for e in capped if e.source_id == "BigStudy"]), 3)
+        self.assertEqual(len([e for e in capped if e.source_id == "SmallStudy"]), 1)
+
+        rob = compute_robustness_matrix(cfg, evs, conservatism=0.7, max_per_study=3)
+        self.assertIn("equal_test_type", rob)
+        self.assertIn("capped_per_study", rob)
+        self.assertIn("capped_equal_test_type", rob)
+        self.assertEqual(rob["parameters"]["max_per_study"], 3)
+        self.assertEqual(rob["one_vote_per_study"][unit]["study_count"], 2)
+        self.assertEqual(rob["one_vote_per_study"][unit]["votes"], {"supports-a_dominant": 2})
+
+    def test_audit_corpus_and_coverage_template_and_iteration_stage(self):
+        from pipeline.audit import audit_corpus, build_coverage_template
+        from pipeline.config_loader import check_likelihood_discrimination
+        from pipeline.models import CoverageManifest, ProcessEvidence
+
+        raw_cfg = _generic_config()
+        raw_cfg["iteration_stage"] = "exploratory_revision"
+        raw_cfg["coding_rules"]["required_flags"] = []
+        raw_cfg["bayesian"]["hypotheses"] = ["H1_single", "H1xH2_interaction"]
+        raw_cfg["bayesian"]["prior"] = {"H1_single": 0.5, "H1xH2_interaction": 0.5}
+        raw_cfg["bayesian"]["likelihoods"] = {
+            "Trace|supports-a": {"H1_single": 0.8, "H1xH2_interaction": 0.6},
+            "Trace|supports-b": {"H1_single": 0.2, "H1xH2_interaction": 0.6},
+        }
+        raw_cfg["bayesian"]["absence_rules"] = []
+        cfg = PipelineConfig.model_validate(raw_cfg)
+        self.assertEqual(cfg.iteration_stage, "exploratory_revision")
+        warns = check_likelihood_discrimination(cfg)
+        self.assertTrue(any("Komplexitäts-Prior-Hinweis" in w for w in warns))
+
+        unit = cfg.target_case_units[0]
+        phase = cfg.target_phases[0]
+        src, dst = cfg.allowed_edges[0]
+        evs = [
+            ProcessEvidence(
+                evidence_id=f"A-{i}",
+                case_unit=unit,
+                phase=phase,
+                source_node=src,
+                target_node=dst,
+                test_type="Trace",
+                mechanism_direction="supports-a",
+                evidence_quote="The empirical mechanism was clearly observed in the field report number one.",
+                source_citation="Study1",
+                source_id="Study1",
+                verified_by_human=True,
+            )
+            for i in range(5)
+        ] + [
+            ProcessEvidence(
+                evidence_id="B-1",
+                case_unit=unit,
+                phase=phase,
+                source_node=src,
+                target_node=dst,
+                test_type="Trace",
+                mechanism_direction="supports-b",
+                evidence_quote="The empirical mechanism was clearly observed in the field report number one.",
+                source_citation="Study2",
+                source_id="Study2",
+                verified_by_human=True,
+            )
+        ]
+        rep = audit_corpus(cfg, evs)
+        self.assertEqual(rep["verified_evidence_count"], 6)
+        self.assertEqual(len(rep["cross_source_duplicate_quotes"]), 1)
+        self.assertIn("EN", rep["language_direction_table"])
+        self.assertTrue(any("Einzelquellen-Konzentration" in w for w in rep["warnings"]))
+        self.assertTrue(any("Phasenschiefe" in w for w in rep["warnings"]))
+
+        tpl = build_coverage_template(cfg, evs)
+        manifest = CoverageManifest.model_validate(tpl)
+        self.assertEqual(manifest.project_name, cfg.project_name)
+        self.assertTrue(all(not r.complete for r in manifest.records))
+        first = next(r for r in manifest.records if r.case_unit == unit and r.phase == phase)
+        self.assertEqual(first.reviewed_source_ids, ["Study1", "Study2"])
+
+    def test_smoking_gun_anti_inflation_prompt_and_warning(self):
+        from pipeline.config_loader import check_likelihood_discrimination
+        from pipeline.llm_client import build_prompt_from_config
+
+        raw_cfg = _generic_config()
+        raw_cfg["coding_rules"]["hoop_edges"] = [["trigger", "core"]]
+        raw_cfg["coding_rules"]["smoking_gun_edges"] = [["core", "outcome"]]
+        raw_cfg["coding_rules"]["required_flags"] = []
+        raw_cfg["bayesian"]["test_types"] = ["Hoop", "Smoking_Gun"]
+        raw_cfg["bayesian"]["likelihoods"] = {
+            "Hoop|supports-a": {"mechanism-a": 0.7, "mechanism-b": 0.3},
+            "Hoop|supports-b": {"mechanism-a": 0.3, "mechanism-b": 0.7},
+            "Smoking_Gun|supports-a": {"mechanism-a": 0.85, "mechanism-b": 0.15},
+            "Smoking_Gun|supports-b": {"mechanism-a": 0.15, "mechanism-b": 0.85},
+        }
+        cfg = PipelineConfig.model_validate(raw_cfg)
+        prompt = build_prompt_from_config(cfg, "chunk text", "doc.md")
+        self.assertIn("strenge Anti-Inflation-Regel", prompt)
+        self.assertIn("KEIN Automatismus für 'Smoking_Gun'", prompt)
+        self.assertIn("Kandidaten-Kanten für Smoking_Gun", prompt)
+        warns = check_likelihood_discrimination(cfg)
+        self.assertTrue(any("Testtyp-Design-Hinweis" in w for w in warns))
+
+    def test_model_fit_by_phase_pooled_and_spot_check_dropped(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from pipeline.audit import audit_corpus
+        from pipeline.bayes_3h import compute_robustness_matrix
+        from pipeline.merge import merge_evidence_batches
+        from pipeline.models import ProcessEvidence
+
+        raw_cfg = _generic_config()
+        raw_cfg["coding_rules"]["required_flags"] = []
+        raw_cfg["bayesian"]["likelihoods"]["Trace|ambivalent"] = {"mechanism-a": 0.45, "mechanism-b": 0.45}
+        cfg = PipelineConfig.model_validate(raw_cfg)
+        unit = cfg.target_case_units[0]
+        phase = cfg.target_phases[0]
+        src, dst = cfg.allowed_edges[0]
+
+        evs = [
+            ProcessEvidence(
+                evidence_id=f"MF-{i}",
+                case_unit=unit,
+                phase=phase,
+                source_node=src,
+                target_node=dst,
+                test_type="Trace",
+                mechanism_direction="ambivalent" if i < 4 else "supports-a",
+                evidence_quote=f"observed field evidence text number {i} for model fit check",
+                source_citation="S1",
+                source_id="S1",
+                verified_by_human=True,
+            )
+            for i in range(6)
+        ]
+        rep = audit_corpus(cfg, evs)
+        self.assertAlmostEqual(rep["model_fit_check"][unit]["non_directional_share"], 0.6667, places=3)
+        self.assertTrue(any("Model-Fit-/Residual-Hinweis" in w for w in rep["warnings"]))
+
+        rob = compute_robustness_matrix(cfg, evs, conservatism=0.7, max_per_study=3)
+        self.assertIn("by_phase_pooled", rob)
+        self.assertEqual(rob["by_phase_pooled"][unit]["study_phase_pairs"], 1)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            a_path = t / "a.json"
+            b_path = t / "b.json"
+            out_path = t / "merged.json"
+            a_path.write_text(
+                json.dumps(
+                    {
+                        "evidences": [
+                            {
+                                "evidence_id": "D1",
+                                "case_unit": unit,
+                                "phase": phase,
+                                "source_node": src,
+                                "target_node": dst,
+                                "test_type": "Trace",
+                                "mechanism_direction": "ambivalent",
+                                "evidence_quote": "Unique single coder ambivalent evidence quote in document alpha.",
+                                "source_citation": "S1",
+                                "source_id": "S1",
+                                "verified_by_human": False,
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            b_path.write_text(json.dumps({"evidences": []}), encoding="utf-8")
+            stats = merge_evidence_batches(
+                cfg,
+                [("coder_a", a_path), ("coder_b", b_path)],
+                out_path,
+                min_coders=2,
+                spot_check_dropped=5,
+            )
+            self.assertEqual(stats["filtered_by_quorum"], 1)
+            self.assertEqual(stats["spot_check_count"], 1)
+            self.assertTrue(Path(stats["spot_check_path"]).is_file())

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Optional
 
 from pipeline.config_loader import PipelineConfig
-from pipeline.qa_checks import atomic_write_text
+from pipeline.qa_checks import atomic_write_text, read_text_long
 
 
 def _load_manifest_rows(manifest_path: Optional[str | Path]) -> list[dict]:
@@ -14,7 +14,7 @@ def _load_manifest_rows(manifest_path: Optional[str | Path]) -> list[dict]:
     path = Path(manifest_path)
     if not path.is_file():
         raise FileNotFoundError(f"Quellenmanifest nicht gefunden: {path}")
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(read_text_long(path))
     sources = data.get("sources", [])
     return sources if isinstance(sources, list) else []
 

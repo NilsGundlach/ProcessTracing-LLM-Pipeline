@@ -7,6 +7,9 @@ from pathlib import Path
 from typing import Dict, List, Literal, Tuple, Union
 from pydantic import AliasChoices, BaseModel, Field, model_validator
 
+from .constants import DB_ASYMMETRY_WARNING_RATIO, JOINT_HYPOTHESIS_MARKERS
+from .helpers import infer_outcome_nodes, is_non_directional
+
 
 class AbsenceRule(BaseModel):
     name: str
@@ -82,6 +85,7 @@ class PipelineConfig(BaseModel):
     project_name: str
     schema_version: str
     analysis_mode: Literal["bayesian", "descriptive"] = "bayesian"
+    iteration_stage: Literal["preregistered", "exploratory_revision"] | None = None
     prompt_context: str = ""
     case_units: List[str] = Field(validation_alias=AliasChoices("case_units", "regions"))
     target_case_units: List[str] = Field(
@@ -231,8 +235,7 @@ def check_likelihood_discrimination(cfg: PipelineConfig) -> List[str]:
     if cfg.bayesian is not None:
         hyps = cfg.bayesian.hypotheses
         for key, dist in cfg.bayesian.likelihoods.items():
-            low = key.lower()
-            if "ambivalent" in low or "gegenbeleg" in low or "neutral" in low:
+            if is_non_directional(key):
                 vals = [dist[h] for h in hyps]
                 if max(vals) - min(vals) > 1e-6:
                     warnings.append(
@@ -247,15 +250,41 @@ def check_likelihood_discrimination(cfg: PipelineConfig) -> List[str]:
                 if pos_dbs and neg_dbs:
                     max_pos, max_neg = max(pos_dbs), max(neg_dbs)
                     ratio = max(max_pos, max_neg) / max(1e-9, min(max_pos, max_neg))
-                    if ratio > 5.0:
+                    if ratio > DB_ASYMMETRY_WARNING_RATIO:
                         warnings.append(
                             f"Starke dB-Asymmetrie zwischen '{ha}' und '{hb}': "
                             f"max +{max_pos:.2f} dB vs. -{max_neg:.2f} dB (Faktor {ratio:.1f}x)."
                         )
+
+        # Ockham-/Komplexitäts-Prior-Hinweis für kombinierte/Interaktionshypothesen
+        priors = cfg.bayesian.prior
+        joint_hyps = [
+            h for h in hyps
+            if any(m in h.lower() for m in JOINT_HYPOTHESIS_MARKERS)
+            or ("xh" in h.lower())
+        ]
+        simple_hyps = [h for h in hyps if h not in joint_hyps]
+        if joint_hyps and simple_hyps:
+            min_simple_prior = min(priors[h] for h in simple_hyps)
+            for jh in joint_hyps:
+                if priors[jh] >= min_simple_prior - 1e-9:
+                    warnings.append(
+                        f"Komplexitäts-Prior-Hinweis (Fairfield & Charman 2022, Kap. 4.5.4): "
+                        f"Die kombinierte Hypothese '{jh}' hat Prior {priors[jh]:.3f} >= "
+                        f"Einzelhypothesen-Minimum {min_simple_prior:.3f}; prüfe, ob ein konservativerer "
+                        "Prior für die höhere Modellkomplexität begründet ist."
+                    )
+
+        sg_edges = cfg.coding_rules.get("smoking_gun_edges", [])
+        if sg_edges and cfg.coding_rules.get("hoop_edges", []):
+            warnings.append(
+                f"Testtyp-Design-Hinweis: {len(sg_edges)} Kante(n) sind in coding_rules.smoking_gun_edges gelistet. "
+                "Dies kann LLM-seitig zu einer Smoking_Gun-Inflation gegenüber anderen Hypothesenpfaden führen; "
+                "Smoking_Gun nur auf Zitatebene vergeben und nach Extraktion mit 'audit-corpus' sowie "
+                "'analyze --robustness' (equal_test_type) prüfen."
+            )
     for cnode in cfg.control_nodes:
-        outcome_set = set(cfg.outcome_nodes) if cfg.outcome_nodes else (
-            {dst for _, dst in cfg.allowed_edges} - {src for src, _ in cfg.allowed_edges}
-        )
+        outcome_set = infer_outcome_nodes(cfg)
         has_incoming = any(dst == cnode and src != cnode for src, dst in cfg.allowed_edges)
         has_bridge = any(
             src == cnode and dst != cnode and dst not in outcome_set

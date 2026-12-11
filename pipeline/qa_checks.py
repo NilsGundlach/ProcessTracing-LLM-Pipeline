@@ -8,6 +8,13 @@ from typing import List
 from pipeline.chunking import long_path
 
 
+def read_text_long(path: str | os.PathLike[str], encoding: str = "utf-8") -> str:
+    """Liest Textdateien Windows-MAX_PATH-sicher über long_path."""
+    abs_path = long_path(os.path.abspath(path))
+    with open(abs_path, "r", encoding=encoding) as f:
+        return f.read()
+
+
 def atomic_write_text(path: str | os.PathLike[str], content: str):
     """Schreibt Dateien atomar via temporärer Datei + os.replace."""
     abs_path = long_path(os.path.abspath(path))

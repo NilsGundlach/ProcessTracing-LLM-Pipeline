@@ -12,11 +12,13 @@ from typing import Dict, Optional
 
 from pipeline.chunking import chunk_markdown_text, long_path
 from pipeline.config_loader import PipelineConfig, analysis_fingerprint
+from pipeline.helpers import source_key
 from pipeline.llm_client import extract_with_retry
 from pipeline.models import CaseExtractionBatch
 from pipeline.qa_checks import (
     atomic_write_text,
     detect_secondary_citations,
+    read_text_long,
     verify_quote_in_chunk,
 )
 from pipeline.source_reader import read_source_text
@@ -36,7 +38,7 @@ def _sha256_file(path: Path) -> str:
 
 
 def _dedup_key(evidence) -> tuple[str, ...]:
-    source_id = evidence.source_id or evidence.source_citation.split(",", 1)[0].strip()
+    source_id = source_key(evidence)
     return (
         source_id,
         normalize_quote(evidence.source_citation),
@@ -189,10 +191,10 @@ def run_source_extraction(
             batch = None
             if resume and checkpoint.is_file() and checkpoint_meta.is_file():
                 try:
-                    saved_meta = json.loads(checkpoint_meta.read_text(encoding="utf-8"))
+                    saved_meta = json.loads(read_text_long(checkpoint_meta))
                     if saved_meta == expected_meta:
                         cached_batch = CaseExtractionBatch.model_validate_json(
-                            checkpoint.read_text(encoding="utf-8")
+                            read_text_long(checkpoint)
                         )
                         for evidence in cached_batch.evidences:
                             evidence.validate_against_config(cfg)

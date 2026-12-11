@@ -70,6 +70,7 @@ data\
 Die Config beschreibt:
 
 - optional `analysis_mode`: `bayesian` (Standard) oder `descriptive`. Im deskriptiven Modus entfallen `bayesian`-Parameter; stattdessen sind `coding_test_types` und `coding_directions` erforderlich.
+- optional `iteration_stage`: `preregistered` oder `exploratory_revision` (kennzeichnet im `analyze`-Output, ob ein Modellraum prä-spezifiziert oder iterativ erweitert wurde).
 - optional `prompt_context`: Forschungsfrage und knapper Hypothesenkontext für den Extraktionsprompt,
 - `case_units` und `target_case_units`: alle Fälle und die auszuwertenden Fälle (nicht zu den Ziel-Einheiten gehörende Einträge werden automatisch als Kontext-/Fallback-Einheiten im Prompt deklariert),
 - `phases` und `target_phases`: alle Phasen und den Auswertungszeitraum (übrige Phasen dienen automatisch als Fallback),
@@ -212,7 +213,7 @@ Ein optionales Coverage-Manifest dokumentiert, welche Quellen in jeder Ziel-Phas
 
 Für Einzelquellen-Ausgaben kann `--source sources\study.md` zusätzlich prüfen, ob der aktuelle Quell-Hash zur gespeicherten Provenienz passt. Aggregierte oder ältere JSON-Dateien ohne Provenienz können diese Einzelquellenprüfung nicht leisten; bei älteren Dateien gibt die Pipeline eine Warnung aus, bei einem abweichenden Analyse-Fingerprint bricht sie ab.
 
-Das JSON-Ergebnis im Bayes-Modus enthält je Ziel-Untersuchungseinheit `probs`, `study_count`, ausgelöste `absence`-Regeln und `absence_not_assessed`. Mit `--sensitivity` kommen `net_woe_db`, `study_woe_db`, `alpha_sensitivity`, `gamma_sensitivity`, `prior_sensitivity` und `top_hypothesis_stable` hinzu. Innerhalb derselben Studie werden Belege über Phasen und Testtypen hinweg gemeinsam diskontiert. Im `descriptive`-Modus gibt `analyze` ausschließlich verifizierte Belegzahlen nach Fall, Phase, Test und Richtung aus; ein Posterior wird technisch verweigert. Bayesianische Resultate bleiben bedingt auf Modellannahmen und sind kein automatischer Kausalitätsnachweis.
+Das JSON-Ergebnis im Bayes-Modus enthält je Ziel-Untersuchungseinheit `probs`, `study_count`, ausgelöste `absence`-Regeln und `absence_not_assessed`. Mit `--sensitivity` kommen `net_woe_db`, `study_woe_db`, `alpha_sensitivity`, `gamma_sensitivity`, `prior_sensitivity` und `top_hypothesis_stable` hinzu. Mit `--max-per-study N` werden Belege deterministisch und gleichmäßig verteilt auf höchstens `N` je `(case_unit, source_id)` begrenzt; mit `--robustness` ergänzt die Ausgabe eine Robustheitsmatrix (`equal_test_type`, `capped_per_study`, `capped_equal_test_type`, `one_vote_per_study`). Mit `--compare-config <alt.json>` werden zwei begründete Likelihood-Matrizen direkt verglichen (`stable_across_configs`). Zur vorgelagerten Qualitäts- und Bias-Prüfung stehen `cli.py audit-corpus --input <verified.json>` sowie `cli.py coverage-template --input <verified.json> --output <coverage.json>` (`complete: false` als Sicherheitsriegel) bereit. Innerhalb derselben Studie werden Belege über Phasen und Testtypen hinweg gemeinsam diskontiert. Im `descriptive`-Modus gibt `analyze` ausschließlich verifizierte Belegzahlen nach Fall, Phase, Test und Richtung aus; ein Posterior wird technisch verweigert. Bayesianische Resultate bleiben bedingt auf Modellannahmen und sind kein automatischer Kausalitätsnachweis.
 
 ## 7. Multi-Coder-Vergleich und Konsolidierung (`intercoder` & `merge`)
 
@@ -234,7 +235,7 @@ python cli.py --config config\mein_projekt.json merge `
   --conflict-policy majority
 ```
 
-Mit `--conflict-policy majority` wird bei Modell-Dissens (z. B. abweichender Phase oder Untersuchungseinheit) genau 1 Mehrheitskandidat pro Zitat-Cluster ausgegeben (Standard: `all` gibt alle Varianten aus), während alle abweichenden Codierungen in der Review-Datei erhalten bleiben.
+Mit `--conflict-policy majority` wird bei Modell-Dissens (z. B. abweichender Phase oder Untersuchungseinheit) genau 1 Mehrheitskandidat pro Zitat-Cluster ausgegeben (Standard: `all` gibt alle Varianten aus), während alle abweichenden Codierungen in der Review-Datei erhalten bleiben. Mit `--spot-check-dropped N` wird zusätzlich eine deterministische Stichprobe (`*_dropped_spotcheck.md`, Gegenbelege priorisiert) der per Quorum ausgefilterten `1/N`-Kandidaten erzeugt.
 
 ## 8. Projekt-Codebuch automatisch erzeugen (`codebook`)
 

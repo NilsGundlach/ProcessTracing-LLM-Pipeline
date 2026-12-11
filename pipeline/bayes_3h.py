@@ -5,6 +5,15 @@ import math
 from typing import Dict, Iterable
 
 from pipeline.config_loader import PipelineConfig
+from pipeline.constants import DEFAULT_MAX_PER_STUDY
+from pipeline.helpers import (
+    infer_outcome_nodes,
+    is_contra,
+    is_non_directional,
+    source_key,
+    tally_majority_votes,
+    test_type_mean_spreads,
+)
 from pipeline.models import ProcessEvidence
 from pipeline.text_utils import normalize_quote
 
@@ -28,7 +37,7 @@ def _evaluate_unit(
     for e in verified:
         if e.case_unit != unit or e.phase not in cfg.target_phases:
             continue
-        study_id = e.source_id or e.source_citation.split(",", 1)[0].strip()
+        study_id = source_key(e)
         key = (
             study_id,
             e.phase,
@@ -298,10 +307,7 @@ def compute_descriptive_summary(
         phases = {}
         for phase in cfg.target_phases:
             phase_evidences = [evidence for evidence in unit_evidences if evidence.phase == phase]
-            source_ids = {
-                evidence.source_id or evidence.source_citation.split(",", 1)[0].strip()
-                for evidence in phase_evidences
-            }
+            source_ids = {source_key(evidence) for evidence in phase_evidences}
             by_type_and_direction = collections.Counter(
                 (evidence.test_type, evidence.mechanism_direction)
                 for evidence in phase_evidences
@@ -314,10 +320,7 @@ def compute_descriptive_summary(
                     for (test_type, direction), count in sorted(by_type_and_direction.items())
                 },
             }
-        source_ids = {
-            evidence.source_id or evidence.source_citation.split(",", 1)[0].strip()
-            for evidence in unit_evidences
-        }
+        source_ids = {source_key(evidence) for evidence in unit_evidences}
         units[unit] = {
             "evidence_count": len(unit_evidences),
             "source_count": len(source_ids),
@@ -352,15 +355,7 @@ def compute_control_node_diagnostics(
         and e.phase in cfg.target_phases
     ]
     control_set = set(cfg.control_nodes)
-    if cfg.outcome_nodes:
-        outcome_set = set(cfg.outcome_nodes)
-    else:
-        sources_in_graph = {src for src, _ in cfg.allowed_edges}
-        targets_in_graph = {dst for _, dst in cfg.allowed_edges}
-        outcome_set = targets_in_graph - sources_in_graph
-
-    def _source_key(e: ProcessEvidence) -> str:
-        return e.source_id or e.source_citation.split(",", 1)[0].strip()
+    outcome_set = infer_outcome_nodes(cfg)
 
     diagnostics = {}
     for cnode in cfg.control_nodes:
@@ -368,12 +363,12 @@ def compute_control_node_diagnostics(
         active_units = []
         for unit in cfg.target_case_units:
             unit_evs = [e for e in verified if e.case_unit == unit]
-            total_studies = len({_source_key(e) for e in unit_evs})
+            total_studies = len({source_key(e) for e in unit_evs})
             c_evs = [
                 e for e in unit_evs
                 if e.source_node == cnode or e.target_node == cnode
             ]
-            c_sources = {_source_key(e) for e in c_evs}
+            c_sources = {source_key(e) for e in c_evs}
             cov_share = round(len(c_sources) / total_studies, 4) if total_studies else 0.0
 
             phases = {}
@@ -381,7 +376,7 @@ def compute_control_node_diagnostics(
                 p_evs = [e for e in c_evs if e.phase == phase]
                 phases[phase] = {
                     "evidence_count": len(p_evs),
-                    "source_count": len({_source_key(e) for e in p_evs}),
+                    "source_count": len({source_key(e) for e in p_evs}),
                 }
 
             directions = collections.Counter(e.mechanism_direction for e in c_evs)
@@ -400,18 +395,17 @@ def compute_control_node_diagnostics(
                         outgoing_bridge_edges[edge_lbl] += 1
 
             # Kookkurrenz mit Haupt-Evidenz auf (source_id, phase)-Ebene
-            pairs_with_c = {(_source_key(e), e.phase) for e in c_evs}
+            pairs_with_c = {(source_key(e), e.phase) for e in c_evs}
             main_evs = [
                 e for e in unit_evs
                 if e.source_node not in control_set
                 and e.target_node not in control_set
-                and "ambivalent" not in e.mechanism_direction.lower()
-                and "gegen" not in e.mechanism_direction.lower()
+                and not is_non_directional(e.mechanism_direction)
             ]
             pairs_by_dir = collections.defaultdict(set)
             all_main_pairs = set()
             for e in main_evs:
-                pair = (_source_key(e), e.phase)
+                pair = (source_key(e), e.phase)
                 pairs_by_dir[e.mechanism_direction].add(pair)
                 all_main_pairs.add(pair)
 
@@ -425,10 +419,7 @@ def compute_control_node_diagnostics(
             inc_cnt = sum(incoming_edges.values())
             out_cnt = sum(outgoing_outcome_edges.values())
             br_cnt = sum(outgoing_bridge_edges.values())
-            contra_cnt = sum(
-                cnt for d_name, cnt in directions.items()
-                if "gegen" in d_name.lower() and "ambivalent" not in d_name.lower()
-            )
+            contra_cnt = sum(cnt for d_name, cnt in directions.items() if is_contra(d_name))
             support_cnt = sum(
                 cnt for d_name, cnt in directions.items()
                 if "stuetzt" in d_name.lower() or "support" in d_name.lower()
@@ -475,3 +466,111 @@ def compute_control_node_diagnostics(
             },
         }
     return diagnostics
+
+
+def cap_evidences_per_study(
+    evidences: Iterable[ProcessEvidence],
+    max_per_study: int,
+) -> list[ProcessEvidence]:
+    """
+    Begrenzt die Anzahl der Belege deterministisch und gleichmäßig verteilt pro
+    (case_unit, source_id), damit umfangreiche Einzelstudien kleine Studien
+    nicht unverhältnismäßig dominieren (vgl. Fairfield & Charman 2022, Kap. 3.6.3 & 7.2).
+    """
+    if max_per_study < 1:
+        raise ValueError("max_per_study muss >= 1 sein")
+
+    grouped: dict[tuple[str, str], list[ProcessEvidence]] = collections.defaultdict(list)
+    for e in sorted(
+        evidences,
+        key=lambda x: (x.case_unit, source_key(x), x.phase, x.evidence_id),
+    ):
+        grouped[(e.case_unit, source_key(e))].append(e)
+
+    capped: list[ProcessEvidence] = []
+    for key in sorted(grouped):
+        grp = grouped[key]
+        if len(grp) <= max_per_study:
+            capped.extend(grp)
+        elif max_per_study == 1:
+            capped.append(grp[0])
+        else:
+            step = (len(grp) - 1) / (max_per_study - 1)
+            idxs = [round(i * step) for i in range(max_per_study)]
+            capped.extend(grp[i] for i in idxs)
+    return capped
+
+
+def _weakest_test_type(cfg: PipelineConfig) -> str:
+    """Bestimmt den diskriminierend schwächsten Testtyp aus bayesian.likelihoods."""
+    means = test_type_mean_spreads(cfg)
+    if not means:
+        return "Hoop"
+    return min(means, key=lambda t: (means[t], t))
+
+
+def compute_robustness_matrix(
+    cfg: PipelineConfig,
+    evidences: Iterable[ProcessEvidence],
+    conservatism: float = 0.7,
+    max_per_study: int = DEFAULT_MAX_PER_STUDY,
+    coverage: set[tuple[str, str]] | None = None,
+) -> dict:
+    """
+    Berechnet domänenagnostische Robustheitsprüfungen gegen Testtyp-Inflation
+    (z. B. Smoking_Gun-Überschuss) und Einzelstudien-Dominanz:
+      - equal_test_type: alle Belege auf den schwächsten Testtyp (z. B. Hoop) gesetzt
+      - capped_per_study: max. max_per_study Belege je (case_unit, source_id)
+      - capped_equal_test_type: Kombination beider Prüfungen
+      - one_vote_per_study: gleichgewichtete 1-Stimme-pro-Studie-Mehrheitsbilanz
+    """
+    ev_list = list(evidences)
+    weakest = _weakest_test_type(cfg)
+    eq_evs = [e.model_copy(update={"test_type": weakest}) for e in ev_list]
+    cap_evs = cap_evidences_per_study(ev_list, max_per_study)
+    cap_eq_evs = cap_evidences_per_study(eq_evs, max_per_study)
+
+    verified = [
+        e for e in ev_list
+        if e.verified_by_human
+        and e.case_unit in cfg.target_case_units
+        and e.phase in cfg.target_phases
+    ]
+    one_vote: dict[str, dict] = {}
+    by_phase_pooled: dict[str, dict] = {}
+    for unit in cfg.target_case_units:
+        by_study: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+        by_sp: dict[tuple[str, str], collections.Counter] = collections.defaultdict(collections.Counter)
+        for e in verified:
+            if e.case_unit != unit or is_non_directional(e.mechanism_direction):
+                continue
+            sid = source_key(e)
+            by_study[sid][e.mechanism_direction] += 1
+            by_sp[(sid, e.phase)][e.mechanism_direction] += 1
+        one_vote[unit] = {
+            "study_count": len(by_study),
+            "votes": tally_majority_votes(by_study),
+        }
+        by_phase_pooled[unit] = {
+            "study_phase_pairs": len(by_sp),
+            "votes": tally_majority_votes(by_sp),
+        }
+
+    return {
+        "parameters": {
+            "conservatism": conservatism,
+            "equalized_test_type": weakest,
+            "max_per_study": max_per_study,
+        },
+        "equal_test_type": compute_multi_hypothesis_posteriors(
+            cfg, eq_evs, conservatism=conservatism, coverage=coverage
+        ),
+        "capped_per_study": compute_multi_hypothesis_posteriors(
+            cfg, cap_evs, conservatism=conservatism, coverage=coverage
+        ),
+        "capped_equal_test_type": compute_multi_hypothesis_posteriors(
+            cfg, cap_eq_evs, conservatism=conservatism, coverage=coverage
+        ),
+        "one_vote_per_study": one_vote,
+        "by_phase_pooled": by_phase_pooled,
+    }

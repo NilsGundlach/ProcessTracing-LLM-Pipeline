@@ -6,11 +6,9 @@ import os
 import time
 import urllib.error
 import urllib.request
-from typing import List, Optional
 
 from pipeline.config_loader import PipelineConfig
 from pipeline.models import CaseExtractionBatch, ProcessEvidence
-
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -80,8 +78,12 @@ def build_prompt_from_config(cfg: PipelineConfig, text_excerpt: str, source_docu
         else ""
     )
     test_guidance = (
-        "   Methodik-Hinweis: 'Hoop' = notwendige Struktur-/Kontextbedingung; "
-        "'Smoking_Gun' = trennscharfer Mechanismenbeleg (bei Unklarheit konservativ 'Hoop').\n"
+        "   Methodik-Hinweis (strenge Anti-Inflation-Regel): 'Hoop' ist der STANDARD für "
+        "notwendige Struktur-/Kontextbedingungen, allgemeine Einschätzungen oder Zusammenfassungen. "
+        "'Smoking_Gun' darf NUR vergeben werden, wenn das wörtliche Zitat selbst einen konkreten, "
+        "beobachtbaren Mechanismus (Akteur + konkrete Handlung/Verfahren + Wirkung) beschreibt, "
+        "der unter den Alternativhypothesen deutlich unplausibler ist. "
+        "Die Zugehörigkeit zu smoking_gun_edges ist KEIN Automatismus für 'Smoking_Gun' – im Zweifel immer 'Hoop'.\n"
         if "Hoop" in test_types or "Smoking_Gun" in test_types
         else ""
     )
@@ -111,7 +113,8 @@ def build_prompt_from_config(cfg: PipelineConfig, text_excerpt: str, source_docu
         f"{test_guidance}"
         f"5. Projektregeln: {rule_note}\n"
         f"{node_defs_block}"
-        f"   Hoop-Kanten: {hoop_txt or 'keine'}; Smoking-Gun-Kanten: {sg_txt or 'keine'}.\n"
+        f"   Hoop-Kanten: {hoop_txt or 'keine'}; "
+        f"Kandidaten-Kanten für Smoking_Gun (nur bei konkretem Akteur-Handlung-Wirkung-Beleg, sonst 'Hoop'): {sg_txt or 'keine'}.\n"
         f"6. Für folgende Kanten sind diese rule_flags erforderlich:\n{required_flags_txt or '   - keine'}\n"
         "7. Granularität & Empirie-Gebot:\n"
         "   - Belegt ein Absatz oder eine Aufzählung mehrere unterschiedliche Kausalkanten, Einheiten oder Phasen, extrahiere jeden eigenständigen Beleg.\n"
@@ -137,6 +140,12 @@ def _validate_items_individually(cleaned_json: str, source_document: str, cfg: P
     if not cleaned_json:
         raise ValueError("Leere Modellantwort.")
     try:
+        raw_obj = json.loads(cleaned_json)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Ungültiges JSON in Modellantwort: {exc.msg}") from exc
+    if not isinstance(raw_obj, dict):
+        raise TypeError("Ungültiges CaseExtractionBatch-JSON: Antwort muss ein JSON-Objekt sein.")
+    try:
         batch = CaseExtractionBatch.model_validate_json(cleaned_json)
         valid = []
         for ev in batch.evidences:
@@ -144,10 +153,9 @@ def _validate_items_individually(cleaned_json: str, source_document: str, cfg: P
             valid.append(ev)
         return CaseExtractionBatch(source_document=batch.source_document, evidences=valid)
     except (ValueError, TypeError) as exc:
-        raw_obj = json.loads(cleaned_json)
         if not isinstance(raw_obj, dict) or not isinstance(raw_obj.get("evidences"), list):
-            raise ValueError(f"Ungültiges CaseExtractionBatch-JSON: {exc}") from exc
-        valid_evidences: List[ProcessEvidence] = []
+            raise TypeError(f"Ungültiges CaseExtractionBatch-JSON: {exc}") from exc
+        valid_evidences: list[ProcessEvidence] = []
         for item_index, item in enumerate(raw_obj["evidences"], start=1):
             try:
                 ev = ProcessEvidence.model_validate(item).validate_against_config(cfg)
@@ -176,7 +184,7 @@ def _call_openai_compatible(
     use_response_format: bool = True,
     max_tokens: int = 8192,
     timeout: int = 120,
-    chat_template_kwargs: Optional[dict] = None,
+    chat_template_kwargs: dict | None = None,
 ) -> CaseExtractionBatch:
     schema_str = json.dumps(build_json_schema_from_config(cfg), ensure_ascii=False)
     full_prompt = prompt + f"\n\nAntworte ausschließlich als valides JSON gemäß diesem Schema:\n{schema_str}"
@@ -231,7 +239,7 @@ def extract_with_retry(
     text_excerpt: str,
     source_document: str,
     provider: str = "nvidia",
-    model: Optional[str] = None,
+    model: str | None = None,
     max_retries: int = 5,
 ) -> CaseExtractionBatch:
     """Führt Extraktion mit Retry-After-Backoff über den gewählten Provider aus."""

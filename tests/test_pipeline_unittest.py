@@ -1,11 +1,11 @@
 """Deterministische Unittest-Suite für die generische Process-Tracing-Pipeline."""
 
-import unittest
 import argparse
 import hashlib
 import json
 import os
 import tempfile
+import unittest
 from pathlib import Path
 from unittest.mock import patch
 
@@ -334,17 +334,20 @@ class TestProcessTracingPipeline(unittest.TestCase):
         self.assertEqual(result["direction_conflict_count"], 1)
 
     def test_cli_validates_merge_arguments(self):
-        from cli import _bounded_unit_interval, _positive_int
+        from cli import _bounded_unit_interval, _positive_int, _positive_unit_interval
 
         self.assertEqual(_bounded_unit_interval("0"), 0.0)
         self.assertEqual(_bounded_unit_interval("1"), 1.0)
         self.assertEqual(_positive_int("2"), 2)
+        self.assertEqual(_positive_unit_interval("0.7"), 0.7)
         for invalid in ("-0.1", "1.1", "nan"):
             with self.subTest(value=invalid):
                 with self.assertRaises(argparse.ArgumentTypeError):
                     _bounded_unit_interval(invalid)
         with self.assertRaises(argparse.ArgumentTypeError):
             _positive_int("0")
+        with self.assertRaises(argparse.ArgumentTypeError):
+            _positive_unit_interval("0")
 
     def test_cli_rejects_fixed_source_id_for_directory_input(self):
         from cli import main
@@ -392,16 +395,15 @@ class TestProcessTracingPipeline(unittest.TestCase):
                 "--output",
                 str(temp / "out"),
             ]
-            with patch("sys.argv", argv):
-                with patch(
-                    "cli.run_source_extraction",
-                    return_value={
-                        "processable_chunks": 1,
-                        "evidence_count": 0,
-                        "failed_chunks": [],
-                    },
-                ) as extract:
-                    main()
+            with patch("sys.argv", argv), patch(
+                "cli.run_source_extraction",
+                return_value={
+                    "processable_chunks": 1,
+                    "evidence_count": 0,
+                    "failed_chunks": [],
+                },
+            ) as extract:
+                main()
             self.assertFalse((temp / "out" / "all_candidates.json").exists())
 
         ids = [call.kwargs["source_id"] for call in extract.call_args_list]
@@ -620,6 +622,31 @@ class TestProcessTracingPipeline(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, "deskriptiven Analysemodus"):
                     main()
 
+    def test_cli_rejects_alpha_outside_positive_unit_interval(self):
+        from cli import main
+
+        config_path = Path(__file__).resolve().parent.parent / "config" / "example_policy_tracing.json"
+        argv = [
+            "cli.py",
+            "--config",
+            str(config_path),
+            "analyze",
+            "--input",
+            "unused.json",
+            "--alpha",
+            "0",
+        ]
+        with patch("sys.argv", argv):
+            with self.assertRaises(SystemExit) as exc:
+                main()
+        self.assertEqual(exc.exception.code, 2)
+
+    def test_malformed_llm_json_is_reported_as_validation_error(self):
+        from pipeline.llm_client import _validate_items_individually
+
+        with self.assertRaisesRegex(ValueError, "Ungültiges JSON"):
+            _validate_items_individually("{not-json}", "DOC", self.cfg)
+
     def test_plain_markdown_chunking_keeps_long_source(self):
         source = ("A policy change affected public-service delivery.\n\n" * 50).strip()
         chunks, _, truncated = chunk_markdown_text(
@@ -808,7 +835,7 @@ class TestProcessTracingPipeline(unittest.TestCase):
         self.assertIn("Context_Other", prompt)
         self.assertIn("Fallback-Phasen", prompt)
         self.assertIn("Pre_2010", prompt)
-        self.assertIn("Methodik-Hinweis: 'Hoop'", prompt)
+        self.assertIn("Methodik-Hinweis (strenge Anti-Inflation-Regel): 'Hoop'", prompt)
         self.assertIn("Granularität & Empirie-Gebot", prompt)
         self.assertIn("Aufzählung", prompt)
 
