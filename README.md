@@ -3,6 +3,7 @@
 Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbares und deterministisch abgesichertes Bayesian Process Tracing** mit LLMs in der Politik- und Sozialwissenschaft.
 
 **Nutzeranleitung & Methodik:**
+- [ARCHITECTURE.md](ARCHITECTURE.md) zeigt die System- und Datenarchitektur als **C4-Modell (Level 1–3)** sowie **UML-Sequenz- und UML-Klassendiagramm** (Mermaid).
 - [USER_GUIDE.md](USER_GUIDE.md) beschreibt benötigte Forschungsangaben und Evidenzdaten, das Config- und JSON-Format sowie die CLI-Schritte zur Prüfung, Auswertung und zum Vergleich von Codierungen.
 - [CODEBOOK.md](CODEBOOK.md) definiert das allgemeine, themenunabhängige Pipeline-Codebuch; [CODEBOOK_EXAMPLE_SAHEL.md](CODEBOOK_EXAMPLE_SAHEL.md) zeigt das ausgefüllte Beispiel-Codebuch inklusive Vollbelegen und `source_id`-Register ([`sources/sources_manifest.json`](sources/sources_manifest.json)).
 - [METHODOLOGY.md](METHODOLOGY.md) dokumentiert die sozialwissenschaftliche Methodik (Bayesian Process Tracing, Unitizing vs. Coding Reliability, Quorum-Konsolidierung, Grenzen und Kritikpunkte) für Gutachten und Replikationsprüfungen.
