@@ -21,4 +21,5 @@ Ausschließlich **domänenagnostische R-Auswertungs- und Visualisierungsskripte*
 4. **`run_study.py`** — reproduzierbarer End-to-End-Orchestrierer inkl. `run_manifest.json` (SHA-256).
 
 ## Benötigte CRAN-Pakete
-`jsonlite`, `stringi`, `dplyr`, `tidyr`, `readr`, `ggplot2`, `patchwork`, `scales`, `irrCAC`, `irr`, `CausalQueries`, `dagitty`, `ggdag`
+- **Kernpakete (`r_analysis/`):** `jsonlite`, `stringi`, `dplyr`, `tidyr`, `readr`, `ggplot2`, `patchwork`, `scales`, `irrCAC`, `irr`
+- **Optionale Pakete (nur für Fallstudien-Skripte in `studies/`):** `CausalQueries`, `dagitty`, `ggdag`

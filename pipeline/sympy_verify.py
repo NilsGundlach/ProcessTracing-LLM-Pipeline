@@ -31,7 +31,7 @@ import sympy as sp
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
-from pipeline.text_utils import normalize_quote as norm_quote
+from pipeline.text_utils import normalize_quote as norm_quote  # noqa: E402
 
 
 def source_key(ev: dict) -> str:

@@ -3,10 +3,14 @@
 ## Ablauf im Überblick
 
 1. Forschungsfrage, Hypothesen und Prozessmodell festlegen.
-2. Projekt-Config erstellen und prüfen.
-3. Markdown oder ein durchsuchbares PDF mit einem LLM in Evidenzkandidaten umwandeln.
-4. Kandidaten und QA-Hinweise fachlich prüfen; nur freigegebene Belege verifizieren.
-5. Verifizierte JSON-Datei Bayesianisch auswerten oder Codierungen vergleichen.
+2. Projekt-Config erstellen und mit `validate-config` prüfen.
+3. Optional: Quellenbestand vorab per `dedup-docs` (lokale Ollama-Embeddings, inkl. FR↔EN) auf Dubletten prüfen.
+4. Markdown oder durchsuchbare PDFs mit einem oder mehreren LLMs in Evidenzkandidaten umwandeln (`extract`).
+5. Mehrere Modellläufe mit `merge` (optional `--embed-merge`, `--min-coders`) konsolidieren.
+6. Kandidaten deterministisch vorbereinigen (`verify-rules`, Sicherheitsriegel `--mark-verified` standardmäßig aus) und per `audit-corpus` prüfen.
+7. Stichprobe über das zweistufige HTML-Blind-Review (`blind-review` + `r_analysis/evaluate_blind_review.R`) symmetrisch adjudizieren und freigeben.
+8. Verifizierte JSON-Datei Bayesianisch auswerten (`analyze` / `r_analysis/run_analysis.R`), mit `cluster-check` gegenprüfen und optional mit `pipeline/sympy_verify.py` exakt verifizieren.
+9. Alle gewünschten Schritte reproduzierbar über **`run_study.py`** orchestrieren (inkl. SHA-256-Protokoll `run_manifest.json`).
 
 Die Rohtext-Extraktion erstellt **Kandidaten**, keine fertigen Forschungsergebnisse. Ein Mensch muss Zitate, Fundstellen, Codierung und Kontext prüfen, bevor Belege in die Bayes-Auswertung eingehen.
 
@@ -21,7 +25,8 @@ Vor dem Start benötigen Sie:
 - **Bayesianische Annahmen:** Priors, Likelihoods, `gamma_within_study` sowie gegebenenfalls Abwesenheitsregeln. Diese Annahmen werden nicht aus den Daten gelernt und müssen fachlich begründet werden.
 - **Analysemodus:** Für einen deskriptiven Evidenzbericht `analysis_mode: "descriptive"` mit `coding_test_types` und `coding_directions` verwenden. Dieser Modus benötigt und berechnet keine Bayes-Likelihoods.
 - **Quelldateien:** Markdown (`.md`, `.markdown`) oder ein PDF mit extrahierbarer Textebene. Die CLI unterstützt derzeit keine gescannten PDFs/OCR.
-- **Provider-Zugang:** Für die Extraktion wird ein API-Schlüssel für NVIDIA, Gemini oder Mistral benötigt. Der Rohtext wird zur Analyse an den ausgewählten Provider übertragen. Prüfen Sie vorher Datenschutz, Nutzungsbedingungen und Ihre Berechtigung, die Texte dort verarbeiten zu lassen.
+- **Provider-Zugang:** Für die Extraktion wird ein API-Zugang für `kiconnect`, `openai_compatible`, `nvidia`, `gemini` oder `mistral` benötigt. Der Rohtext wird zur Analyse an den ausgewählten Provider übertragen. Prüfen Sie vorher Datenschutz, Nutzungsbedingungen und Ihre Berechtigung, die Texte dort verarbeiten zu lassen.
+- **Optionale lokale Werkzeuge:** Für die dreistufige Embedding-QA (`dedup-docs`, `--embed-merge`, `cluster-check`, Echo-Dedup in `verify-rules`) wird ein lokales **Ollama** mit `embeddinggemma-2:440m` unterstützt. Für Monte-Carlo-Bayes, Leave-One-Study-Out (LOSO), `irrCAC` und Blind-Review-Evaluation wird **R** (`Rscript`) benötigt (siehe [`r_analysis/README.md`](r_analysis/README.md)).
 
 ## 2. Projektumgebung einrichten
 
@@ -33,11 +38,19 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Gemini benötigt zusätzlich das optionale SDK:
+`requirements.txt` enthält bereits `pydantic`, `pypdf`, `python-dotenv`, `google-genai` und `numpy`. Für den erweiterten Analyse-Stack (`cluster-check` mit `scikit-learn` sowie exakte Kontrollrechnungen mit `sympy`) installieren Sie zusätzlich:
 
 ```powershell
-python -m pip install google-genai
+python -m pip install -r requirements-analysis.txt
 ```
+
+Für lokale Embeddings (`dedup-docs`, `--embed-merge`, `cluster-check`, Echo-Deduplizierung) installieren Sie Ollama und laden das Standardmodell:
+
+```powershell
+ollama pull embeddinggemma-2:440m
+```
+
+Die benötigten CRAN-Pakete für die optionale R-Analyse-Schicht sind in [`r_analysis/README.md`](r_analysis/README.md) aufgelistet.
 
 Kopieren Sie die Vorlage und tragen Sie den Schlüssel des gewählten Providers lokal ein:
 
@@ -59,7 +72,7 @@ Die CLI lädt `.env` beim Befehl `extract` automatisch. Die Datei ist in `.gitig
 
 ## 3. Projekt-Config erstellen und prüfen
 
-Kopieren Sie [sahel_study.json](config/sahel_study.json) als Ausgangspunkt nach `config\mein_projekt.json` und ersetzen Sie alle themenspezifischen Werte. Legen Sie die auszuwertenden Dokumente in [`sources/`](sources/README.md) ab (Dokument-ID-Zuordnung in [`sources_manifest.json`](sources/sources_manifest.json), allgemeines Codebuch in [`CODEBOOK.md`](CODEBOOK.md) und ausgefülltes Beispiel in [`CODEBOOK_EXAMPLE_SAHEL.md`](CODEBOOK_EXAMPLE_SAHEL.md)):
+Kopieren Sie [sahel_final.json](config/sahel_final.json) (oder [example_policy_tracing.json](config/example_policy_tracing.json) / [sahel_study_symmetric.json](config/sahel_study_symmetric.json); die ältere `config/sahel_study.json` dient nur noch dem Abgleich historischer Referenzläufe) als Ausgangspunkt nach `config\mein_projekt.json` und ersetzen Sie alle themenspezifischen Werte. Legen Sie die auszuwertenden Dokumente in [`sources/`](sources/README.md) ab (Dokument-ID-Zuordnung in [`sources_manifest.json`](sources/sources_manifest.json), allgemeines Codebuch in [`CODEBOOK.md`](CODEBOOK.md) und ausgefülltes Beispiel in [`CODEBOOK_EXAMPLE_SAHEL.md`](CODEBOOK_EXAMPLE_SAHEL.md)):
 
 ```text
 config\mein_projekt.json
@@ -80,8 +93,8 @@ Die Config beschreibt:
 - `coding_rules`: Codierregeln und optional `required_flags`,
 - `bayesian.hypotheses`, `prior`, `likelihoods`: Hypothesen und deren Wahrscheinlichkeitsannahmen,
 - optional `bayesian.absence_rules`: Regeln für fehlende erwartete Evidenz,
-- `qa_settings`: Chunk- und QA-Einstellungen; `corpus_author_keywords` enthält optionale Autorennamen für Sekundärzitat-Hinweise,
-- `provider_defaults`: Modell- und Verzögerungseinstellungen.
+- `qa_settings`: Chunk- und QA-Einstellungen; `corpus_author_keywords` enthält optionale Autorennamen für Sekundärzitat-Hinweise; `exclude_source_prefixes` und `regex_exclusion_rules` (`name`, optionale Feldfilter, `match_regex`, optional `unless_regex`) steuern die deterministische Regelbereinigung in `verify-rules`,
+- `provider_defaults`: Modell-, Non-Reasoning- (`thinking: false`) und Verzögerungseinstellungen.
 
 Jeder Likelihood-Schlüssel hat die Form `"Testtyp|Richtung"`, zum Beispiel `"Hoop|supports_H1"`. Für jede tatsächlich verwendete Kombination muss es einen Likelihood-Eintrag geben, der **genau einen Wert für jede Hypothese** enthält. Alle Werte müssen größer als 0 und höchstens 1 sein; die Priors müssen sich zu 1 summieren.
 
@@ -95,7 +108,21 @@ python cli.py --config config\mein_projekt.json validate-config
 
 Bei Erfolg erscheint `Config OK` mit Projektname, Version und Zahl der erlaubten Kanten.
 
-## 4. Rohtext einlesen und Kandidaten extrahieren
+## 4. Rohtext einlesen, vorprüfen und Kandidaten extrahieren
+
+### Optionaler Vorabschritt: Dokument-Dubletten prüfen (`dedup-docs`)
+
+Vor großen Läufen findet `dedup-docs` (Read-only, lokale Ollama-Embeddings) Mehrfachausgaben und mehrsprachige Übersetzungen (z. B. FR↔EN) im Quellenordner:
+
+```powershell
+python cli.py --config config\mein_projekt.json dedup-docs `
+  --inputs sources `
+  --output-dir runs\dedup_docs `
+  --threshold 0.90 `
+  --max-words 450
+```
+
+Ausgaben sind `dedup_review_report.csv` und `dedup_review_report.md`; Quelldateien werden nicht verändert oder gelöscht.
 
 ### Erst ohne API-Kosten testen
 
@@ -138,7 +165,9 @@ python cli.py --config config\mein_projekt.json extract `
 
 Unterstützte Provider sind `nvidia`, `gemini`, `mistral`, `kiconnect` und `openai_compatible`. `--model` überschreibt das konfigurierte Modell (z. B. `gemma-4-31b-it` über `--provider gemini` oder `inferenz-mistral-small-4-119b` über `--provider kiconnect`); für NVIDIA und `openai_compatible` ist ein Modell entweder hier oder unter `provider_defaults` erforderlich. `--delay` setzt die Pause zwischen Anfragen. `--source-id` wird einheitlich auf alle extrahierten Belege der Quelle gesetzt, damit das Within-Study-Pooling konsistent bleibt; ohne Angabe wird sie aus dem Dateinamen abgeleitet.
 
-Für gezielte Teil- oder Supplement-Läufe (z. B. eine einzelne neu spezifizierte Kante) filtert `--edge SRC->DST` die aktive Kantenmenge ohne zweite Config. Wird `--input` auf ein Quellenverzeichnis gesetzt, verarbeitet `extract` alle `.md`/`.markdown`/`.pdf`-Dateien (außer `README.md`) im Batch. Jede Datei erhält eine normalisierte `source_id`; kollidierende Dateinamen werden vor dem Lauf abgewiesen. Ein aggregiertes Duplikat wird standardmäßig nicht erzeugt. Wenn es ausdrücklich benötigt wird, kann es mit `--combined-output data\all_candidates.json` angefordert werden; der Aggregate wird nur bei vollständig erfolgreichen Läufen atomar aktualisiert.
+Für gezielte Teil- oder Supplement-Läufe (z. B. eine einzelne neu spezifizierte Kante) filtert `--edge SRC->DST` die aktive Kantenmenge ohne zweite Config. Wird `--input` auf ein Quellenverzeichnis gesetzt, verarbeitet `extract` alle `.md`/`.markdown`/`.pdf`-Dateien (außer `README.md`) im Batch. Jede Datei erhält eine normalisierte `source_id`; kollidierende Dateinamen werden vor dem Lauf abgewiesen. Mit `--no-per-file-review` verzichten Sie bei Batch-Läufen auf hunderte einzelne `_review.md`-Dateien. Ein aggregiertes Duplikat wird standardmäßig nicht erzeugt. Wenn es ausdrücklich benötigt wird, kann es mit `--combined-output data\all_candidates.json` angefordert werden; das Aggregat wird nur bei vollständig erfolgreichen Läufen atomar aktualisiert.
+
+Bei langen Dateinamen (Dateiname > 32 Zeichen) legt `extract` automatisch kurze Checkpoint-Ordner (`.chk_<sha1[:12]>`) an, um Windows-`MAX_PATH`-Fehler zu vermeiden.
 
 Die extrahierten Chunks werden an den gewählten Provider übertragen. Die CLI unterstützt derzeit keinen lokalen LLM-Provider. Bei `gemini` muss das optionale SDK aus Schritt 2 installiert sein.
 
@@ -173,6 +202,37 @@ Diese Checks sind Hinweise, keine fachliche Verifikation. Prüfen Sie für jeden
 
 Kandidaten starten immer mit `verified_by_human: false`. Ändern Sie den Wert in der JSON-Datei **nur für fachlich geprüfte Belege** auf `true`. Lassen Sie verworfene oder ungeprüfte Belege auf `false` oder entfernen Sie sie. Die Bayes-Auswertung ignoriert Belege, die nicht verifiziert sind.
 
+### Deterministische Regelbereinigung (`verify-rules`)
+
+Für größere Korpora wendet `verify-rules` (themenunabhängig in `pipeline/clean.py`) alle formalen Filter reproduzierbar aus der Config an: Ziel-Einheiten/-Phasen, `exclude_source_prefixes` (plus optional `--exclude-prefix`), exakte Zitat-Deduplizierung innerhalb derselben Quelle, `qa_settings.regex_exclusion_rules` sowie optional eine Cross-Study-Echo-Deduplizierung (`--echo-dedup-threshold 0.90`).
+
+```powershell
+python cli.py --config config\mein_projekt.json verify-rules `
+  --input data\merged_quorum2.json `
+  --output data\merged_quorum2_verified.json `
+  --echo-dedup-threshold 0.0
+```
+
+Aus Sicherheitsgründen bleibt `verified_by_human` dabei standardmäßig **`false`**; erst das explizite Flag `--mark-verified` setzt es auf `true`. Zusätzlich wird `*_verification_log.json` mit allen entfernten Kategorien und Beispielen erzeugt.
+
+### Zweistufiges HTML-Blind-Review (`blind-review`)
+
+Als Standard-Workflow für die menschliche Prüfung einer geschichteten Stichprobe (Standard `n = 30`) erzeugt `blind-review` ein interaktives HTML-Arbeitsblatt mit direkten Quell-Links sowie Bogen- und Schlüssel-CSVs:
+
+```powershell
+python cli.py --config config\mein_projekt.json blind-review `
+  --corpus c1=data\merged_quorum2_verified.json `
+  --sources-dir sources `
+  --output-dir runs\blind_review `
+  --sample 30
+```
+
+Die Auswertung des ausgefüllten CSV-Bogens erfolgt symmetrisch in R:
+
+```powershell
+Rscript r_analysis/evaluate_blind_review.R runs\blind_review\blind_review_ausgefuellt.csv runs\mein_lauf runs\blind_review
+```
+
 Bei Extraktionsfehlern oder auffälligen Zitaten korrigieren Sie zuerst Quelle, Config oder Prompt-Annahmen und führen Sie den Lauf gegebenenfalls mit `--resume` erneut aus.
 
 ## 6. Verifizierte Evidenz auswerten
@@ -190,8 +250,12 @@ Optional können Sie die Evidenzstärke konservativer gewichten oder zusätzlich
 python cli.py --config config\mein_projekt.json analyze `
   --input data\study_candidates.json `
   --alpha 0.7 `
-  --sensitivity
+  --sensitivity `
+  --robustness `
+  --output data\report_verified.json
 ```
+
+Die Befehle `analyze`, `audit-corpus` und `intercoder` unterstützen alle das Flag `--output <datei.json>` für atomares **UTF-8 ohne BOM** (vermeidet UTF-16-BOM-Dateien durch PowerShell-Umleitung `>`).
 
 Ein optionales Coverage-Manifest dokumentiert, welche Quellen in jeder Ziel-Phasen-Kombination vollständig geprüft wurden:
 
@@ -232,10 +296,12 @@ python cli.py --config config\mein_projekt.json merge `
   --inputs model_a=data\coder_a.json model_b=data\coder_b.json model_c=data\coder_c.json `
   --output data\merged_quorum2.json `
   --min-coders 2 `
-  --conflict-policy majority
+  --conflict-policy majority `
+  --embed-merge `
+  --embed-threshold 0.88
 ```
 
-Mit `--conflict-policy majority` wird bei Modell-Dissens (z. B. abweichender Phase oder Untersuchungseinheit) genau 1 Mehrheitskandidat pro Zitat-Cluster ausgegeben (Standard: `all` gibt alle Varianten aus), während alle abweichenden Codierungen in der Review-Datei erhalten bleiben. Mit `--spot-check-dropped N` wird zusätzlich eine deterministische Stichprobe (`*_dropped_spotcheck.md`, Gegenbelege priorisiert) der per Quorum ausgefilterten `1/N`-Kandidaten erzeugt.
+Mit `--embed-merge` aktiviert `merge` optionales **Hybrid-Matching** (Token-Overlap **oder** Embedding-Cosine ≥ `--embed-threshold` innerhalb derselben Quelle via Ollama), sodass auch leicht paraphrasierte Zitate zwischen verschiedenen Modellen zusammengeführt werden. Mit `--conflict-policy majority` wird bei Modell-Dissens (z. B. abweichender Phase oder Untersuchungseinheit) genau 1 Mehrheitskandidat pro Zitat-Cluster ausgegeben (Standard: `all` gibt alle Varianten aus), während alle abweichenden Codierungen in der Review-Datei erhalten bleiben. Mit `--spot-check-dropped N` wird zusätzlich eine deterministische Stichprobe (`*_dropped_spotcheck.md`, Gegenbelege priorisiert) der per Quorum ausgefilterten `1/N`-Kandidaten erzeugt.
 
 ## 8. Projekt-Codebuch automatisch erzeugen (`codebook`)
 
@@ -246,6 +312,54 @@ python cli.py --config config\mein_projekt.json codebook
 ```
 
 Ohne `--output` entsteht `CODEBOOK_<project_name>.md`. Mit `--sources-manifest` lässt sich ein abweichender Manifest-Pfad angeben. Ein explizit angegebener, nicht existierender Manifest-Pfad wird als Fehler gemeldet; das Codebuch kann das Manifest nicht überschreiben.
+
+## 9. Unüberwachter Cluster-Gegencheck (`cluster-check`)
+
+Zur post-hoc-Strukturprüfung gegen bestätigende Codier-Biases und Sprach-Confounding clustert `cluster-check` (benötigt `requirements-analysis.txt` und Ollama) alle Zitate ohne Nutzung der vergebenen Labels — global und innerhalb jeder Ziel-Einheit:
+
+```powershell
+python cli.py --config config\mein_projekt.json cluster-check `
+  --inputs c1=data\merged_quorum2_verified.json `
+  --output-dir runs\analysis `
+  --method both `
+  --hdbscan-pca 10 `
+  --cache runs\analysis\embeddings_cache.npz
+```
+
+Standardmäßig wird vor dem Clustering unüberwachtes **Per-Language Mean-Centering** angewendet (deaktivierbar über `--no-language-center`), um FR↔EN-Sprachtrennung im Embedding-Raum zu neutralisieren. Ausgegeben werden `CLUSTER_CHECK_*.md` sowie CSV-Dateien zu Confounder-NMI, k-Grid, Cluster-Profilen (inkl. c-TF-IDF-Begriffen) und 2D-Projektion.
+
+## 10. R-Analyse-Schicht (`r_analysis/`) & SymPy-Kontrollrechnung
+
+Die themenunabhängige R-Schicht reproduziert `pipeline/bayes_3h.py` exakt und ergänzt **Monte-Carlo-Bayes**, **Leave-One-Study-Out (LOSO)** sowie **`irrCAC`-Metriken**:
+
+```powershell
+Rscript r_analysis/run_analysis.R config\mein_projekt.json data\merged_quorum2_verified.json runs\r_bayes 0.7 5000
+```
+
+Ausgaben sind `r_analysis_results.json` und `r_loso.csv`. Details zu weiteren generischen Skripten (`intercoder_irr.R`, `evaluate_blind_review.R`) stehen in [`r_analysis/README.md`](r_analysis/README.md).
+
+Für eine exakte 50-stellige symbolische Gegenrechnung gegen Python und R (benötigt `sympy`):
+
+```powershell
+python pipeline/sympy_verify.py --config config\mein_projekt.json --run-dir runs\mein_lauf --parity-csv runs\mein_lauf\analysis\parity.csv --out-md runs\mein_lauf\analysis\SYMPY_VERIFY.md --alpha 0.7
+```
+
+## 11. End-to-End-Orchestrierung mit `run_study.py`
+
+`run_study.py` führt beliebige Teilmengen der kanonischen Schrittfolge in fester Reihenfolge aus (`dedup → extract → merge → verify → audit → analyze → cluster → r_bayes → sympy → blind_review`) und schreibt ein SHA-256-Protokoll (`run_manifest.json`):
+
+```powershell
+python run_study.py `
+  --config config\sahel_final.json `
+  --run-dir runs\mein_lauf `
+  --corpora c1=sources `
+  --steps extract,merge,verify,audit,analyze,cluster,r_bayes,blind_review `
+  --provider kiconnect `
+  --models "qwen38s=Qwen38.S" "openai_oss=Open AI OSS kreativ student" "mistral_small4=inferenz-mistral-small-4-119b" `
+  --embed-merge --echo-dedup-threshold 0.0 --delay 1.0 --blind-sample 30 --dry-run
+```
+
+Entfernen Sie `--dry-run`, um den Lauf real auszuführen. Ohne `--mark-verified` belässt `verify` `verified_by_human` auf `false` (zwecks zweistufiger Prüfung: zuerst `extract,merge,verify,audit,cluster,blind_review`, nach Adjudikation `verify,audit,analyze,r_bayes --mark-verified`).
 
 ## Grenzen und Checkliste
 

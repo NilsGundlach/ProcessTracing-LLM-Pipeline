@@ -1,4 +1,4 @@
-# Projekt-Codebuch: sahel_mv1_study (v2.0.0)
+# Projekt-Codebuch: sahel_mv1_final (v2.0.0)
 
 Dieses Dokument wurde automatisch aus der Projektkonfiguration auf Basis des [allgemeinen Pipeline-Codebuchs](CODEBOOK.md) erzeugt.
 
@@ -46,20 +46,27 @@ Es gelten die allgemeinen, themenunabhängigen Regeln aus [`CODEBOOK.md`](CODEBO
 8. `H3_Staatliche_Repression -> 5_Territoriale_Gewaltkonkurrenz`
 
 ### 3. Abgrenzungsregeln
-Codiere 4_Governance_Substitution nur bei Schutz, Schlichtung oder Zakat-Abgaben (rule_flag_checked=true), niemals bei reinen Kampfhandlungen. Staatliche Repression mit explizit belegter reaktiver Mobilisierung wird als `stuetzt_H3` separat dokumentiert; sie ist nicht automatisch ein Gegenbeleg zu H1 oder H2. Das H3-Supplement wertet diese Belege deskriptiv aus, solange kein theoretisch begründeter, vollständiger Modellraum samt Likelihoods für H3 und Interaktionen vorliegt.
+Codiere 4_Governance_Substitution nur bei Schutz, Schlichtung oder Zakat-Abgaben (rule_flag_checked=true), niemals bei reinen Kampfhandlungen. In diesem H1/H2-Modell werden H3-Belege nur neutral als ambivalent_oder_gegenbeleg geführt; das ist keine Feststellung gegen H1. Für eine eigenständige H3-Codierung die Config sahel_h3_supplement.json im deskriptiven Modus verwenden.
+
+**Knoten-Definitionen (`node_definitions`):**
+- `H2_Exogener_Spillover`: Einschluss: Grenzüberschreitende Diffusion bewaffneter Gruppen, Kämpfer, Waffen oder Finanzströme aus Nachbarstaaten (z. B. Libyen, Burkina Faso, Nigeria, Tschadsee, oder Mali -> Niger). | Ausschluss: Keine rein innerstaatliche Verlagerung innerhalb desselben Landes (z. B. Nordmali -> Zentralmali) und keine rein lokalen interkommunalen Vergeltungsschläge ohne Auslandsbezug.
+- `H3_Staatliche_Repression`: Einschluss: Willkürliche Verhaftungen, extralegale Übergriffe, Ausnahmezustand oder Gewalt durch staatliche Sicherheitskräfte (FAMa/FDS) sowie verbündete Selbstverteidigungsmilizen (z. B. Dozos/Dan Nan Ambassagou). | Ausschluss: Nicht als 4_Governance_Substitution durch Aufständische codieren.
+
+**Deterministische Ausschlussregeln (`verify-rules` / `regex_exclusion_rules`):**
+- `inner_mali_as_h2` (Scope: `case_unit=Zentralmali`, `source_node=H2_Exogener_Spillover`): Ausschluss über `match_regex` (mit `unless_regex`-Ausnahme); exakte Muster in der Projekt-Config.
 
 ### 4. Bayesianische Parameter (`gamma_within_study = 0.5`)
 - **Prior:** `H1_rein`=0.333, `H2_rein`=0.333, `H1xH2_interaktion`=0.333
 
 | Evidenztyp \| Richtung | `H1_rein` | `H2_rein` | `H1xH2_interaktion` |
 | :--- | :---: | :---: | :---: |
-| `Smoking_Gun|stuetzt_H1` | `0.85` | `0.15` | `0.75` |
-| `Hoop|stuetzt_H1` | `0.80` | `0.45` | `0.75` |
-| `Smoking_Gun|stuetzt_H2` | `0.15` | `0.85` | `0.75` |
-| `Hoop|stuetzt_H2` | `0.45` | `0.80` | `0.75` |
-| `Smoking_Gun|ambivalent_oder_gegenbeleg` | `0.40` | `0.40` | `0.60` |
-| `Hoop|ambivalent_oder_gegenbeleg` | `0.45` | `0.45` | `0.60` |
+| `Hoop|stuetzt_H1` | `0.70` | `0.30` | `0.55` |
+| `Hoop|stuetzt_H2` | `0.30` | `0.70` | `0.55` |
+| `Smoking_Gun|stuetzt_H1` | `0.80` | `0.20` | `0.60` |
+| `Smoking_Gun|stuetzt_H2` | `0.20` | `0.80` | `0.60` |
+| `Smoking_Gun|ambivalent_oder_gegenbeleg` | `0.40` | `0.40` | `0.40` |
+| `Hoop|ambivalent_oder_gegenbeleg` | `0.45` | `0.45` | `0.45` |
 
 **Absence-of-Evidence-Regeln:**
-- `missing_governance_substitution`: `H1_rein`=0.20, `H2_rein`=0.90, `H1xH2_interaktion`=0.25
-- `missing_h2_spillover`: `H1_rein`=0.85, `H2_rein`=0.20, `H1xH2_interaktion`=0.35
+- `missing_governance_substitution`: `H1_rein`=0.20, `H2_rein`=0.85, `H1xH2_interaktion`=0.30
+- `missing_h2_spillover`: `H1_rein`=0.85, `H2_rein`=0.20, `H1xH2_interaktion`=0.30

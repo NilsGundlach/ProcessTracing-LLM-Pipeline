@@ -114,12 +114,35 @@ def generate_project_codebook(
         lines.append(f"{idx}. `{src} -> {dst}`{suffix}")
 
     no_conflation = cfg.coding_rules.get("no_conflation_note", "").strip()
-    if no_conflation:
-        lines.extend([
-            "",
-            "### 3. Abgrenzungsregeln",
-            no_conflation,
-        ])
+    regex_rules = cfg.qa_settings.get("regex_exclusion_rules", [])
+    if no_conflation or cfg.node_definitions or regex_rules:
+        lines.extend(["", "### 3. Abgrenzungsregeln"])
+        if no_conflation:
+            lines.append(no_conflation)
+        if cfg.node_definitions:
+            lines.extend(["", "**Knoten-Definitionen (`node_definitions`):**"])
+            for node_name, ndef in cfg.node_definitions.items():
+                parts = []
+                if ndef.include:
+                    parts.append(f"Einschluss: {ndef.include}")
+                if ndef.exclude:
+                    parts.append(f"Ausschluss: {ndef.exclude}")
+                if parts:
+                    lines.append(f"- `{node_name}`: {' | '.join(parts)}")
+        if regex_rules:
+            lines.extend(["", "**Deterministische Ausschlussregeln (`verify-rules` / `regex_exclusion_rules`):**"])
+            for rule in regex_rules:
+                if not isinstance(rule, dict):
+                    continue
+                rname = rule.get("name", "regex_exclusion")
+                scope_parts = [
+                    f"{k}={rule[k]}"
+                    for k in ("case_unit", "phase", "source_node", "target_node", "test_type", "mechanism_direction")
+                    if rule.get(k) is not None
+                ]
+                scope_txt = f"Scope: {', '.join(f'`{s}`' for s in scope_parts)}" if scope_parts else "Scope: global"
+                has_unless = " (mit `unless_regex`-Ausnahme)" if rule.get("unless_regex") else ""
+                lines.append(f"- `{rname}` ({scope_txt}): Ausschluss über `match_regex`{has_unless}; exakte Muster in der Projekt-Config.")
 
     if cfg.bayesian is None:
         lines.extend([

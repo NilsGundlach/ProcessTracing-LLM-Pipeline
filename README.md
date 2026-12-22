@@ -29,16 +29,36 @@ Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbar
 | :--- | :--- |
 | `pipeline/config_loader.py`, `pipeline/models.py` | Projektkonfiguration und Evidenzschema validieren |
 | `pipeline/source_reader.py`, `pipeline/chunking.py` | Markdown und durchsuchbare PDFs einlesen und in Text-Chunks zerlegen |
-| `pipeline/llm_client.py`, `pipeline/extraction.py` | Chunkweise LLM-Extraktion, Checkpoints, Kandidaten- und Review-Dateien |
-| `pipeline/qa_checks.py` | Zitat- und Sekundärzitat-Hinweise |
+| `pipeline/embeddings.py` | Lokale Ollama-Embeddings (`embeddinggemma-2:440m`), L2-Normierung und Per-Language Mean-Centering |
+| `pipeline/dedup_docs.py` | Stufe-1 Dokument-Deduplizierung inkl. Cross-Language FR↔EN-Erkennung (`cli.py dedup-docs`) |
+| `pipeline/llm_client.py`, `pipeline/extraction.py` | Chunkweise LLM-Extraktion (Non-Reasoning, Streaming, `.chk_<sha1>`-Checkpoints) |
+| `pipeline/merge.py` | Multi-Coder-Konsolidierung (Token-Overlap, optional `--embed-merge`, `--min-coders`-Quorum, `--conflict-policy`) |
+| `pipeline/clean.py` | Deterministische, config-gesteuerte Regelbereinigung (`cli.py verify-rules`, `regex_exclusion_rules`, optional Echo-Dedup) |
+| `pipeline/qa_checks.py`, `pipeline/audit.py` | Zitat-/Sekundärzitat-Hinweise, Korpus-Audit (Phasen, Konzentration, Inflation, Sprach-Confounding) |
+| `pipeline/cluster_check.py` | Stufe-3 unüberwachter Cluster-Gegencheck (Spherical k-Means, PCA + HDBSCAN, Confounder-NMI, c-TF-IDF) |
 | `pipeline/bayes_3h.py` | Konfigurierbares Bayes-Update mit studienweitem Pooling, WoE (dB), Alpha-/Gamma-/Prior-Sensitivität und abdeckungsgebundenen Abwesenheitstests; deskriptiver Modus ohne Posterior |
+| `pipeline/sympy_verify.py` | Exakte 50-stellige symbolische Kontrollrechnung gegen Python und R |
+| `pipeline/blind_review.py` | Zweistufiges, interaktives HTML-Blind-Review-Arbeitsblatt (`cli.py blind-review`) |
 | `pipeline/intercoder.py` | Kanten-Jaccard sowie exakte, teilweise und widersprüchliche Richtungsübereinstimmung vergleichen |
-| `pipeline/merge.py` | Multi-Coder-Konsolidierung (Token-Overlap, `--min-coders`-Quorum, `Action Required`-Konfliktausweisung) |
 | `pipeline/codebook.py` | Automatische Generierung projektspezifischer Codebücher (`cli.py codebook`) aus Config & Quellenmanifest |
+
+## Quickstart
+
+```powershell
+# Kern-Abhängigkeiten (Extraktion, Merge, Bereinigung, Bayes, Blind-Review)
+python -m pip install -r requirements.txt
+
+# Optionaler Analyse-Stack (cluster-check mit scikit-learn, SymPy-Verifikation)
+python -m pip install -r requirements-analysis.txt
+
+# Config prüfen & End-to-End-Lauf im Dry-Run testen
+python cli.py --config config/sahel_final.json validate-config
+python run_study.py --config config/sahel_final.json --run-dir runs/mein_lauf --corpora c1=sources --steps extract,merge,verify,audit,analyze,cluster,r_bayes,blind_review --dry-run
+```
 
 ## Referenzbeispiel
 
-Unter `config/sahel_study.json` und `runs/sahel_v2/` liegen Referenzläufe sowohl über externe Provider (`gemini-3.5-flash-lite`, `gemma-4-31b-it`, `minimaxai/minimax-m3.1-flash`) als auch als reproduzierbare **Hochschul-Variante über KI:connect NRW (`--provider kiconnect`: `Open AI OSS kreativ student`, `Qwen38.S`, `inferenz-mistral-small-4-119b`)** inklusive `>= 2/3`-Quorum-Merge und `--sensitivity`-Auswertung vor.
+Unter `config/sahel_study.json` und `runs/sahel_v2/` liegen der öffentliche 4-Studien-Referenzlauf sowohl über externe Provider (`gemini-3.5-flash-lite`, `gemma-4-31b-it`, `minimaxai/minimax-m3.1-flash`) als auch als reproduzierbare **Hochschul-Variante über KI:connect NRW (`--provider kiconnect`: `Open AI OSS kreativ student`, `Qwen38.S`, `inferenz-mistral-small-4-119b`)** inklusive `>= 2/3`-Quorum-Merge und `--sensitivity`-Auswertung vor. Die weiterentwickelten symmetrischen Sahel-Konfigurationen liegen unter `config/sahel_study_symmetric.json` und `config/sahel_final.json`, fallstudienspezifische Auswertungs- und Sensitivitätsskripte unter `studies/sahel_v3/`.
 
 ## Projektkonfiguration
 

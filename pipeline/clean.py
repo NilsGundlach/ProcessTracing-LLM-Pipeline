@@ -28,9 +28,8 @@ from pipeline.embeddings import (
     l2_normalize,
     ollama_embed_texts,
 )
-from pipeline.helpers import source_key
 from pipeline.models import CaseExtractionBatch, ProcessEvidence
-from pipeline.qa_checks import atomic_write_text, read_text_long
+from pipeline.qa_checks import atomic_write_text
 from pipeline.text_utils import normalize_quote
 
 

@@ -37,6 +37,13 @@ Aus den beiden methodischen Referenzwerken folgen drei allgemeine Schutzmechanis
 3. **Messfehler, Berichterstattungs-Bias & Modellstruktur:**
    **Humphreys & Jacobs (2023, Kap. 9.4.2, S. 249)** zeigen, dass ungleichmäßige Datenerfassung zu Verzerrungen führt, wenn beobachtete Daten naiv als fehlerfrei gelten. Der Befehl `cli.py audit-corpus` (`pipeline/audit.py`) prüft deshalb automatisch auf Phasenschiefe (`> 80 %`), Einzelquellen-Konzentration (`> 40 %`), `Smoking_Gun`-Inflation (`> 1,5×`), quellenübergreifende Zitat-Dubletten, Sprach-Richtungs-Confounding sowie **absoluten Model-Fit (`model_fit_check`, Warnung bei `> 40 %` ambivalent/gegenläufig, vgl. Humphreys & Jacobs 2023, Kap. 16, PDF S. 389)**. Für dokumentierte Abwesenheitstests (*evidence of absence*, **Fairfield & Charman 2022, S. 108**) erzeugt `cli.py coverage-template` ein vorbefülltes Manifest-Gerüst (`complete: false` als Sicherheitsriegel). Zudem betonen **Humphreys & Jacobs (2023)**, dass bereits das Weglassen einer Kausalkante eine starke Annahme darstellt (ebd., Kap. 2 / PDF S. 57) und Sensitivitätsanalysen genau jene Modellannahmen offenlegen, die ein Ergebnis tragen (Kap. 17, S. 399). Dies begründet die optionale Moderator-/Mediator-Prüfung über `control_nodes` und `outcome_nodes` (`compute_control_node_diagnostics`).
 
+### 2H-Bayes-Faktor, 3H-Interaktionskorridor & exakte SymPy-Verifikation
+
+Ein häufiges Interpretationsmissverständnis entsteht beim Vergleich eines **paarweisen 2H-Bayes-Faktors** ($\log_{10}(\text{BF}_{12}) = \log_{10}\frac{P(E \mid H_1)}{P(E \mid H_2)}$; vgl. Jeffreys 1961; Kass & Raftery 1995) mit einem **3H-Interaktionsmodell** (`H1_rein`, `H2_rein`, `H1xH2_interaktion`):
+- Der 2H-Bayes-Faktor misst ausschließlich die relative Evidenzstärke zwischen den beiden Reintypen.
+- Ob im 3H-Modell die Interaktionshypothese gewinnt, hängt analytisch empfindlich von der gewählten Interaktions-Likelihood $p^* = P(E \mid H_1 \times H_2)$ ab — der entstehende **Interaktionskorridor** ist bei festen Daten unabhängig vom Konservativitätsfaktor $\alpha$ ($\partial p^*/\partial \alpha = 0$).
+- Um numerische Rundungs- und Portierungsfehler zwischen Python und R auszuschließen, prüft **`pipeline/sympy_verify.py`** alle Posteriors und Schwellenwerte in **50-stelliger exakter Rationalarithmetik** (SymPy, Meurer et al. 2017) nach. Ergänzend quantifiziert `r_analysis/bayes_3h.R` die Quellen-Sensitivität über **Monte-Carlo-Bayes** (Standard bis `10.000` Ziehungen) und **Leave-One-Study-Out (LOSO)**.
+
 ### H3 und die Wahl zwischen Bayes- und deskriptiver Auswertung
 
 Eine Theorie kann begründen, warum ein beobachteter Prozessbeleg unter einer Hypothese erwartbarer ist als unter einer Alternative. Sie liefert dadurch eine **Rangordnung bzw. qualitative Begründung von Likelihood-Verhältnissen**, aber normalerweise keine empirisch kalibrierten Zahlenwerte wie `0.4` oder `0.8`. Konkrete Werte bleiben explizite, zu rechtfertigende Setzungen; sie dürfen nicht so gewählt werden, dass ein erwünschter Posterior entsteht. Wo keine begründete Likelihood-Matrix oder belastbare Kalibrierung vorliegt, ist eine deskriptive Evidenzbilanz methodisch ehrlicher.
@@ -56,7 +63,8 @@ LLMs dürfen in dieser Pipeline **keine** ungeprüften Endergebnisse erzeugen:
 - **Konservative Extraktionsleitplanken (`build_prompt_from_config()`):**
   - *Kontext- & Phasen-Fallbacks:* Einheiten/Phasen außerhalb `target_case_units` bzw. `target_phases` werden dynamisch als Fallback-Kategorien deklariert, um künstliches Hineinpressen zu verhindern.
   - *Empirie-Gebot & Granularität:* Reine Forschungsstand-Referate werden ausgeschlossen; Aufzählungen unterschiedlicher Kanten/Fälle bleiben erhalten, während rein wiederholende Sätze derselben Kante gebündelt werden.
-- **Human-in-the-Loop-Gatekeeper:** Alle LLM-Ausgaben tragen `verified_by_human = false`. `pipeline/bayes_3h.py` berücksichtigt ausschließlich Belege mit `verified_by_human = true`.
+- **Non-Reasoning-Einstellung (`thinking: false` / `enable_thinking: false`):** Für die Extraktion gegen strikte JSON-Schemas deaktiviert `pipeline/llm_client.py` (sofern vom Provider unterstützt) offene Reasoning-/Thinking-Ketten. Strukturierte Extraktion profitiert kaum von langem CoT-Text; deterministische Validatoren erzwingen Schema-, Kanten- und Flag-Regeln zuverlässiger, schneller und ohne unnötige Token-/Timeout-Last.
+- **Human-in-the-Loop-Gatekeeper:** Alle LLM-Ausgaben tragen `verified_by_human = false`. `pipeline/clean.py` (`verify-rules`) belässt dieses Flag standardmäßig auf `false` (erst `--mark-verified` gibt es frei); `pipeline/bayes_3h.py` berücksichtigt ausschließlich Belege mit `verified_by_human = true`.
 
 ---
 
@@ -82,6 +90,19 @@ Da verschiedene LLMs aus demselben Absatz oft unterschiedlich lange Zitatausschn
 - **`Konflikt` (`--conflict-policy all` vs. `majority`):** Mehrere Modelle finden dieselbe Textstelle, weichen aber in mindestens einem Codierfeld ab → automatische Ausweisung in der Sektion **`Zu klärende Kandidaten (Action Required)`** mit Angabe des exakten Konfliktfelds. Standardmäßig (`all`) bleiben alle Varianten im Output; mit `--conflict-policy majority` verdichtet `merge` jeden Konflikt-Cluster auf genau **1 kanonischen Mehrheitskandidaten** (`verified_by_human = false`, vollständiger Dissens im Review-Text protokolliert), damit weder Dubletten noch Einzel-Ausreißer das spätere Within-Study-Pooling verzerren.
 - **Optionales Quorum (`--min-coders 2`):** Behält nur Textstellen, die von mindestens zwei unabhängigen Modellen identifiziert wurden, um Einzelmodell-Halluzinationen und Übercodierung systematisch auszufiltern. Mit `--spot-check-dropped N` wird zusätzlich eine reproduzierbare Zufallsstichprobe (Gegenbelege priorisiert, Seed `42`) der ausgefilterten `1/N`-Kandidaten als `*_dropped_spotcheck.md` ausgegeben, um das Recall-Risiko systematisch gegenprüfen zu können.
 
+### Symmetrische Intercoder-Adjudikation (`blind-review` & `evaluate_blind_review.R`)
+
+Ein zentraler Kritikpunkt an rein menschlichen Kodierungen ist der eigene Bestätigungs- und Kontext-Bias. Die Pipeline behandelt den Vergleich zwischen menschlicher Erstbewertung und LLM-Quorum deshalb **nicht** als Abgleich gegen einen „unfehlbaren Goldstandard“, sondern als **symmetrische Intercoder-Adjudikation**:
+- **Zweistufiges HTML-Arbeitsblatt (`cli.py blind-review`):** Eine geschichtete Zufallsstichprobe (Standard `n = 30`) wird zunächst mit Kontext und direktem Quell-Link blind bewertet; die KI-Begründung ist zur Begrenzung von Automation Bias / Ankereffekten zunächst verdeckt.
+- **Statistische Auswertung (`r_analysis/evaluate_blind_review.R`):** Berechnet neben der exakten Übereinstimmung **Gwet's `AC1`** (Gwet 2008, 2014; robust gegen Prävalenz-Paradoxon), **Krippendorff's `α`** (Krippendorff 2011), klassenspezifische Precision/Recall/F1-Werte, Einzelmodell-Übereinstimmungen sowie das gemeinsame Abweichungsmaß **`DF` (Double Fault, Mitchell 2026)**. Abweichungen werden einzeln am Originaltext adjudiziert, statt sie blind einer Seite als Fehler anzulasten.
+
+### Dreistufige lokale Embedding-Qualitätssicherung (`embeddinggemma-2:440m`)
+
+Ergänzend zur lexikalischen Zitat- und Token-Prüfung nutzt die Pipeline optionale lokale Embeddings (Ollama, `embeddinggemma-2:440m`, L2-normiert) an drei klar getrennten Stellen:
+1. **Stufe 1 — Pre-Extraction (`cli.py dedup-docs`):** Read-only Dubletten- und Übersetzungsprüfung (inkl. FR↔EN) auf Dokumentebene vor der Extraktion.
+2. **Stufe 2 — Merge & Bereinigung (`--embed-merge`, `--echo-dedup-threshold`):** Optionales Hybrid-Matching im Merge (rettet paraphrasiert identische Zitate zwischen verschiedenen Modellen) sowie optionale Cross-Study-Echo-/Zitierketten-Sensitivitätsprüfung in `verify-rules`.
+3. **Stufe 3 — Post-Extraction (`cli.py cluster-check`):** Unüberwachter Cluster-Gegencheck ohne Codier-Labels (global und je Ziel-Einheit). **Wichtiger Befund für mehrsprachige Korpora:** Im rohen Embedding-Raum dominiert häufig die Dokumentsprache (**Sprach-Confounding**, z. B. FR↔EN-Trennung stärker als die Hypothesenrichtung). Deshalb wendet `cluster-check` standardmäßig unüberwachtes **Per-Language Mean-Centering** sowie eine **PCA-Dimensionsreduktion** (Standard: `10` Komponenten) vor `HDBSCAN` / Spherical k-Means an und protokolliert die verbleibende NMI-Korrelation zu Sprache, Quelle und Phase explizit.
+
 ---
 
 ## 4. Bekannte methodische Grenzen & Ansatzpunkte für Kritik
@@ -95,5 +116,13 @@ Da verschiedene LLMs aus demselben Absatz oft unterschiedlich lange Zitatausschn
 
 ## 5. Literatur (Methodische Grundlagen)
 
+- **Beach, Derek, & Pedersen, Rasmus Brun (2013):** *Process-Tracing Methods: Foundations and Guidelines*. Ann Arbor: University of Michigan Press.
 - **Fairfield, Tasha, & Charman, Andrew E. (2022):** *Social Inquiry and Bayesian Inference: Rethinking Qualitative Research*. Cambridge: Cambridge University Press (Strategies for Social Inquiry). ISBN 978-1-108-42164-5 / 978-1-108-43335-8, DOI: `10.1017/9781108377522`.
+- **Gwet, Kilem L. (2008):** Computing inter-rater reliability and its variance in the presence of high agreement. *British Journal of Mathematical and Statistical Psychology*, 61(1), 29–48. DOI: `10.1348/000711006X126600`.
+- **Gwet, Kilem L. (2014):** *Handbook of Inter-Rater Reliability* (4th ed.). Gaithersburg, MD: Advanced Analytics, LLC.
 - **Humphreys, Macartan, & Jacobs, Alan M. (2023):** *Integrated Inferences: Causal Models for Qualitative and Mixed-Method Research*. Cambridge: Cambridge University Press (Strategies for Social Inquiry). ISBN 978-1-107-16962-3, DOI: `10.1017/9781316718636`.
+- **Jeffreys, Harold (1961):** *Theory of Probability* (3rd ed.). Oxford: Clarendon Press.
+- **Kass, Robert E., & Raftery, Adrian E. (1995):** Bayes Factors. *Journal of the American Statistical Association*, 90(430), 773–795. DOI: `10.1080/01621459.1995.10476572`.
+- **Krippendorff, Klaus (2011):** Computing Krippendorff's Alpha-Reliability. *ScholarlyCommons*, University of Pennsylvania.
+- **Meurer, Aaron, et al. (2017):** SymPy: symbolic computing in Python. *PeerJ Computer Science*, 3:e103. DOI: `10.7717/peerj-cs.103`.
+- **Mitchell (2026):** Referenz für das gemeinsame Abweichungsmaß *Double Fault* (`DF`) im Rahmen der Blind-Review-Evaluation (`r_analysis/evaluate_blind_review.R`); vollständige bibliographische Angabe projektspezifisch in der begleitenden Hausarbeit dokumentieren.

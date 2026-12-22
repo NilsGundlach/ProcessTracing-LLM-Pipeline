@@ -24,14 +24,17 @@ Ein vollständig ausgefülltes Anwendungsbeispiel (inklusive konkretem Quellenre
 | `evidence_quote` | `str` ($\ge 15$ Zeichen) | Wörtliches Zitat oder eng am Text geführte Paraphrase aus dem zugehörigen Chunk. |
 | `source_citation` | `str` | Kurzzitat mit Originalseitenangabe (z. B. `Autor Jahr, S. 14`). |
 | `ambiguity_note` | `str \| null` | Dokumentation von Grauzonen, Sekundärzitaten sowie automatischen `[Konsens]`-/`[Konflikt]`-Tags aus `merge`. |
-| `verified_by_human` | `bool` | **Gatekeeper:** Startet immer auf `false`. Nur Belege mit `true` gehen in `cli.py analyze` ein. |
+| `verified_by_human` | `bool` | **Gatekeeper:** Startet immer auf `false`. `cli.py verify-rules` setzt `true` nur bei explizitem `--mark-verified`. Nur Belege mit `true` gehen in `cli.py analyze` ein. |
 
 ### 2. Übergreifende Codier- & Review-Prinzipien
 - **Aufzählungen vs. Wiederholungen:** Mehrere *verschiedene* Kausalkanten, Fälle oder Phasen innerhalb eines Absatzes werden getrennt codiert; rein wiederholende Sätze derselben Kante werden zu einem Beleg gebündelt.
 - **Empirie-Gebot:** Reine Literaturüberblicke oder allgemeine Theoriediskussionen ohne eigenen empirischen Prozessbezug werden nicht codiert.
-- **Konfliktlösung bei Multi-Modell-Merge (`--min-coders 2`):**
+- **Konfliktlösung bei Multi-Modell-Merge (`--min-coders 2`, optional `--embed-merge`):**
   1. Belege in `Zu klärende Kandidaten (Action Required)` werden vorrangig geprüft (Modell-Konflikte, Gegenbelege, Fallback-Einheiten/-Phasen, Ambiguitätsnotizen).
-  2. Besteht bei derselben Textstelle ein Konflikt nur in Testtyp/Phase/Kante, wird im Zweifel die **konservativere Variante** (`Hoop` statt `Smoking_Gun`, Ziel-Phase vor Fallback) gewählt.
+  2. Mit `--conflict-policy majority` verdichtet `merge` jeden Konflikt-Cluster deterministisch auf genau einen Mehrheitskandidaten; die übrigen Varianten bleiben im Review-Protokoll sichtbar.
+  3. Besteht bei derselben Textstelle ein Konflikt nur in Testtyp/Phase/Kante, wird im Zweifel die **konservativere Variante** (`Hoop` statt `Smoking_Gun`, Ziel-Phase vor Fallback) gewählt.
+- **Deterministische Regelbereinigung (`cli.py verify-rules`):** Vor der menschlichen Freigabe filtert `verify-rules` Ziel-Einheiten/-Phasen, konfigurierte `exclude_source_prefixes`, Zitat-Duplikate sowie `qa_settings.regex_exclusion_rules` (`match_regex` / `unless_regex`).
+- **Standard-Adjudikation via HTML-Blind-Review (`cli.py blind-review`):** Eine geschichtete Stichprobe (Standard `n = 30`) wird über ein zweistufiges HTML-Arbeitsblatt mit direkten Quell-Links blind codiert und über `r_analysis/evaluate_blind_review.R` symmetrisch ausgewertet (Gwet's `AC1`, Krippendorff's `α`, `DF`).
 
 ---
 
