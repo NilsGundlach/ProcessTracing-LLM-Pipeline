@@ -11,6 +11,13 @@ from typing import Iterable, List, Optional, Tuple
 
 from pipeline.config_loader import PipelineConfig, analysis_fingerprint
 from pipeline.constants import SPOT_CHECK_SEED
+from pipeline.embeddings import (
+    DEFAULT_EMBED_MODEL,
+    DEFAULT_EMBED_URL,
+    EmbedFn,
+    l2_normalize,
+    ollama_embed_texts,
+)
 from pipeline.helpers import is_non_directional
 from pipeline.models import CaseExtractionBatch, ProcessEvidence
 from pipeline.qa_checks import atomic_write_text, read_text_long
@@ -207,10 +214,17 @@ def merge_evidence_batches(
     min_coders: int = 1,
     conflict_policy: str = "all",
     spot_check_dropped: int = 0,
+    embed_merge: bool = False,
+    embed_threshold: float = 0.88,
+    embed_model: str = DEFAULT_EMBED_MODEL,
+    embed_url: str = DEFAULT_EMBED_URL,
+    embed_fn: Optional[EmbedFn] = None,
 ) -> dict:
     """Führt mehrere Extraktions-JSONs (Quellen/Modelle) themenunabhängig zusammen."""
     if not math.isfinite(quote_similarity) or not 0.0 <= quote_similarity <= 1.0:
         raise ValueError("quote_similarity muss zwischen 0.0 und 1.0 liegen.")
+    if not math.isfinite(embed_threshold) or not 0.0 <= embed_threshold <= 1.0:
+        raise ValueError("embed_threshold muss zwischen 0.0 und 1.0 liegen.")
     if min_coders < 1:
         raise ValueError("min_coders muss mindestens 1 sein.")
     if conflict_policy not in {"all", "majority"}:
@@ -254,22 +268,42 @@ def merge_evidence_batches(
         )
     )
 
-    clusters: List[List[Tuple[str, ProcessEvidence]]] = []
-    deduped_within_coder = 0
+    emb_matrix = None
+    if embed_merge and loaded:
+        import numpy as np
 
-    for label, ev in loaded:
+        quote_texts = [ev.evidence_quote or "" for _, ev in loaded]
+        if embed_fn is not None:
+            emb_matrix = l2_normalize(np.asarray(embed_fn(quote_texts), dtype=np.float32))
+        else:
+            emb_matrix = ollama_embed_texts(quote_texts, model=embed_model, url=embed_url)
+
+    clusters: List[List[Tuple[str, ProcessEvidence]]] = []
+    cluster_rep_indices: List[int] = []
+    clusters_by_src: dict[str, List[int]] = {}
+    deduped_within_coder = 0
+    embed_rescued_matches = 0
+
+    for cur_idx, (label, ev) in enumerate(loaded):
         src_key = _canonical_source_key(ev)
         matched_cluster = None
-        for cluster in clusters:
+        for c_pos in clusters_by_src.get(src_key, ()):
+            cluster = clusters[c_pos]
             _, rep_ev = cluster[0]
-            if (
-                _canonical_source_key(rep_ev) == src_key
-                and _quotes_match(rep_ev.evidence_quote, ev.evidence_quote, quote_similarity)
-            ):
+            lex_match = _quotes_match(rep_ev.evidence_quote, ev.evidence_quote, quote_similarity)
+            if lex_match:
                 matched_cluster = cluster
                 break
+            if emb_matrix is not None:
+                rep_idx = cluster_rep_indices[c_pos]
+                if float(emb_matrix[rep_idx] @ emb_matrix[cur_idx]) >= embed_threshold:
+                    matched_cluster = cluster
+                    embed_rescued_matches += 1
+                    break
         if matched_cluster is None:
             clusters.append([(label, ev)])
+            cluster_rep_indices.append(cur_idx)
+            clusters_by_src.setdefault(src_key, []).append(len(clusters) - 1)
             continue
 
         same_coder_exact = any(
@@ -415,6 +449,8 @@ def merge_evidence_batches(
         "conflict_count": conflict_count,
         "single_coder_count": single_coder_count,
         "deduped_within_coder": deduped_within_coder,
+        "embed_merge": embed_merge,
+        "embed_rescued_matches": embed_rescued_matches,
         "filtered_by_quorum": filtered_by_quorum,
         "min_coders": min_coders,
         "conflict_policy": conflict_policy,

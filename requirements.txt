@@ -2,3 +2,4 @@ pydantic>=2,<3
 pypdf>=4
 python-dotenv>=1,<2
 google-genai>=1,<2
+numpy>=1.26

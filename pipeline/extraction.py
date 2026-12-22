@@ -59,6 +59,15 @@ def _provider_defaults(cfg: PipelineConfig, provider: str) -> Dict[str, object]:
     return settings if isinstance(settings, dict) else {}
 
 
+def checkpoint_dir_for(output_file: Path) -> Path:
+    """Kurzer Hash-Ordner bei langen Dateinamen (Windows MAX_PATH), sonst abwärtskompatibel."""
+    stem = output_file.stem
+    if len(stem) <= 32:
+        return output_file.parent / f".{stem}_checkpoints"
+    digest = hashlib.sha1(stem.encode("utf-8")).hexdigest()[:12]
+    return output_file.parent / f".chk_{digest}"
+
+
 def run_source_extraction(
     cfg: PipelineConfig,
     input_path: str | Path,
@@ -71,13 +80,17 @@ def run_source_extraction(
     resume: bool = False,
     keep_checkpoints: bool = False,
     dry_run: bool = False,
+    write_review: bool = True,
 ) -> dict:
     """Extrahiert Kandidaten aus einer Markdown- oder PDF-Quelle."""
     input_file = Path(input_path).resolve()
     output_file = Path(output_path).resolve()
     review_file = output_file.with_name(f"{output_file.stem}_review.md")
     metadata_file = output_file.with_suffix(".meta.json")
-    if input_file in {output_file, review_file, metadata_file}:
+    protected = {output_file, metadata_file}
+    if write_review:
+        protected.add(review_file)
+    if input_file in protected:
         raise ValueError("Ausgabe, Review- oder Metadatendatei darf die Quelldatei nicht überschreiben.")
     if output_file.suffix.lower() != ".json":
         raise ValueError("Die Kandidatenausgabe muss eine .json-Datei sein.")
@@ -164,7 +177,7 @@ def run_source_extraction(
         raise ValueError("delay_s darf nicht negativ sein.")
 
     config_hash = hashlib.sha256(cfg.model_dump_json().encode("utf-8")).hexdigest()
-    checkpoint_dir = output_file.parent / f".{output_file.stem}_checkpoints"
+    checkpoint_dir = checkpoint_dir_for(output_file)
     evidences = []
     seen = set()
     review_rows = []
@@ -336,7 +349,10 @@ def run_source_extraction(
     if chunk_errors:
         report_lines.extend(["", "## Fehler", ""])
         report_lines.extend(f"- {error}" for error in chunk_errors)
-    atomic_write_text(review_file, "\n".join(report_lines) + "\n")
+    review_path_out: Optional[str] = None
+    if write_review:
+        atomic_write_text(review_file, "\n".join(report_lines) + "\n")
+        review_path_out = str(review_file)
 
     if not chunk_errors and not keep_checkpoints and checkpoint_dir.is_dir():
         shutil.rmtree(long_path(str(checkpoint_dir)))
@@ -354,5 +370,5 @@ def run_source_extraction(
         "pages_without_text": pages_without_text,
         "output_path": str(output_file),
         "metadata_path": str(metadata_file),
-        "review_path": str(review_file),
+        "review_path": review_path_out,
     }

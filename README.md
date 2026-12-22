@@ -11,8 +11,11 @@ Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbar
 
 1. **Separation of Concerns (SoC) & Schichtenmodell**
    - `config/`: Externe Projektkonfiguration für Untersuchungseinheiten, Phasen, Prozessgraph, Codierregeln und Bayesianische Annahmen.
-   - `pipeline/`: Wiederverwendbare Module für Konfiguration, Datenmodelle, Markdown-/PDF-Einlesen, Chunking, LLM-Extraktion, QA, Bayes-Auswertung und Intercoder-Vergleich.
-   - `tests/`: Automatisierte `unittest`-Suite (`python -m unittest discover -s tests -v`) für Schema-Invarianten, dynamische `enum`-Schemas, Zitat-Checks, Multi-Coder-Merge und Bayes-Normierung ($\sum P(M_k) = 1$). GitHub Actions führt die Suite auf Python 3.10/3.13 unter Linux und Windows sowie Ruff-Prüfungen aus.
+   - `pipeline/`: Generische Python-Module für Konfiguration, Datenmodelle, Markdown-/PDF-Einlesen, Chunking, LLM-Extraktion, Embedding-Dedup/Clustering, Regelbereinigung (`clean.py`), Blind-Review-HTML (`blind_review.py`), QA, Bayes-Auswertung, SymPy-Verifikation und Intercoder-Vergleich.
+   - `r_analysis/`: Rein generische R-Analyse-Schicht (`bayes_3h.R`, `run_analysis.R`, `intercoder_irr.R`, `evaluate_blind_review.R`).
+   - `studies/<projekt>/`: Fallstudienspezifische Auswertungs- und Sensitivitätsskripte (z. B. `studies/sahel_v3/`), strikt getrennt von der allgemeinen Bibliothek.
+   - `run_study.py`: Reproduzierbarer End-to-End-Orchestrierer (`dedup → extract → merge → verify → audit → analyze → cluster → r_bayes → sympy → blind_review`) inkl. `run_manifest.json`.
+   - `tests/`: Automatisierte `unittest`-Suite (`python -m unittest discover -s tests -v`) für Schema-Invarianten, dynamische `enum`-Schemas, Zitat-Checks, Multi-Coder-Merge, Embeddings/Clustering, Regelbereinigung und Bayes-Normierung ($\sum P(M_k) = 1$). GitHub Actions führt die Suite auf Python 3.10/3.13 unter Linux und Windows sowie Ruff-Prüfungen aus.
 2. **Dependency Inversion (Provider-Abstraktion)**
    - Die Extraktions-CLI unterstützt Gemini (inkl. Gemma), NVIDIA NIM, Mistral sowie OpenAI-kompatible Hochschul-/Gateway-APIs (`kiconnect`, `openai_compatible`) mit dynamischen JSON-Schema-`enum`s, Retry-/Backoff-Verhalten (429/503/Timeouts) und lokalem PDF-Textimport via `pypdf`.
 3. **Reproduzierbarkeit & Provenance**

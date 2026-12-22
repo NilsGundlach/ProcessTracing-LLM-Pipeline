@@ -15,23 +15,11 @@ from .constants import (
 )
 from .helpers import is_non_directional, source_key, test_type_mean_spreads
 from .models import ProcessEvidence
-
-_FR_MARKERS = {"les", "des", "une", "dans", "pour", "avec", "est", "sont", "sur", "par", "qui", "pas", "aux"}
-_EN_MARKERS = {"the", "and", "that", "with", "from", "were", "have", "this", "their", "which", "been", "into"}
-_DE_MARKERS = {"der", "die", "das", "und", "mit", "von", "ist", "sind", "auf", "für", "nicht", "eine", "einem"}
+from .text_utils import detect_language
 
 
 def _detect_quote_language(quote: str) -> str:
-    toks = set(re.findall(r"[a-zA-ZäöüÄÖÜßéèêàùçîïô]{3,}", (quote or "").lower()))
-    scores = {
-        "EN": len(toks & _EN_MARKERS),
-        "FR": len(toks & _FR_MARKERS),
-        "DE": len(toks & _DE_MARKERS),
-    }
-    best_lang, best_score = max(scores.items(), key=lambda x: x[1])
-    if best_score == 0:
-        return "OTHER"
-    return best_lang
+    return detect_language(quote, uppercase=True)
 
 
 def _strongest_test_type(cfg: PipelineConfig) -> str | None:

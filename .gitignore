@@ -6,6 +6,8 @@ __pycache__/
 *.pyc
 .ruff_cache/
 .*_checkpoints/
+.chk_*/
+*.npz
 runs/sahel/
 /runs/*/
 sources/*.md
