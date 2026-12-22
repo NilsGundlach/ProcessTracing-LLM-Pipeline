@@ -85,7 +85,7 @@ flowchart TB
 Bildet alle produktiven Module unter `pipeline/` und den deterministischen Datenfluss von der Rohtextquelle bis zur verifizierten Auswertung ab.
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph s_cfg["Konfiguration & Ingest"]
         config_loader["config_loader.py"]
         models["models.py"]
