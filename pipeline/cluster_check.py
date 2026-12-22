@@ -29,12 +29,13 @@ import numpy as np
 
 from pipeline.config_loader import PipelineConfig
 from pipeline.embeddings import (
-    DEFAULT_EMBED_MODEL,
-    DEFAULT_EMBED_URL,
+    DEFAULT_EMBED_PROVIDER,
     EmbedFn,
     detect_language_heuristic,
+    embed_texts,
     l2_normalize,
     load_or_compute_embeddings,
+    resolve_embed_settings,
 )
 from pipeline.helpers import is_non_directional
 from pipeline.qa_checks import atomic_write_text, read_text_long
@@ -606,8 +607,9 @@ def run_cluster_check(
     cache_path: Optional[str | Path] = None,
     rejected_inputs: Optional[Sequence[str | Tuple[str, str | Path]]] = None,
     run_label: Optional[str] = None,
-    embed_model: str = DEFAULT_EMBED_MODEL,
-    embed_url: str = DEFAULT_EMBED_URL,
+    embed_provider: str = DEFAULT_EMBED_PROVIDER,
+    embed_model: Optional[str] = None,
+    embed_url: Optional[str] = None,
     batch_size: int = 32,
     embed_fn: Optional[EmbedFn] = None,
     min_unit_size: int = 40,
@@ -618,6 +620,9 @@ def run_cluster_check(
     """Fuehrt den vollstaendigen themenunabhaengigen Cluster-Gegencheck aus."""
     if method not in {"kmeans", "hdbscan", "both"}:
         raise ValueError("method muss 'kmeans', 'hdbscan' oder 'both' sein.")
+    norm_provider, eff_model, _endpoint, _api_key = resolve_embed_settings(
+        embed_provider, embed_model, embed_url
+    )
 
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -659,7 +664,8 @@ def run_cluster_check(
         texts,
         ids,
         cache_path=cp,
-        model=embed_model,
+        provider=norm_provider,
+        model=eff_model,
         url=embed_url,
         batch_size=batch_size,
         embed_fn=embed_fn,
@@ -786,8 +792,13 @@ def run_cluster_check(
             if embed_fn is not None:
                 Er = l2_normalize(np.asarray(embed_fn(rej_texts), dtype=np.float32))
             else:
-                from pipeline.embeddings import ollama_embed_texts
-                Er = ollama_embed_texts(rej_texts, model=embed_model, url=embed_url, batch_size=batch_size)
+                Er = embed_texts(
+                    rej_texts,
+                    provider=norm_provider,
+                    model=eff_model,
+                    url=embed_url,
+                    batch_size=batch_size,
+                )
             max_sim = (Er @ km_centers_global.T).max(axis=1)
             orphan_mask = max_sim < orphan_threshold
             rejected_summary = {
@@ -809,7 +820,7 @@ def run_cluster_check(
     md = [
         f"# Unsupervised Cluster-Gegencheck (`{r_label}`, `n = {n}`, `dim = {E.shape[1]}`)",
         "",
-        f"Kombination C (Epistemik + Exploration) mit `{embed_model}`, Modus: **`{method}`**, Sprachzentrierung: **`{'aktiv (Vorher/Nachher)' if language_center else 'aus (roh)'}`**, `HDBSCAN-PCA`: **`{hdbscan_pca}`**. "
+        f"Kombination C (Epistemik + Exploration) mit `{eff_model}` (Provider: `{norm_provider}`), Modus: **`{method}`**, Sprachzentrierung: **`{'aktiv (Vorher/Nachher)' if language_center else 'aus (roh)'}`**, `HDBSCAN-PCA`: **`{hdbscan_pca}`**. "
         f"Scopes: **`{', '.join(s[0] for s in scopes)}`** (global + getrennt je Ziel-Einheit).",
         "",
         "## 1. Confounder-Check (`raw` vs. `lang_centered`: `NMI` & `Cramér's V`)",
@@ -847,7 +858,7 @@ def run_cluster_check(
             "",
             "> **Ehrlicher Noise-Hinweis:** Eine hohe Noise-Quote (z. B. `70–85 %`) zeigt, dass die Belege im Embedding-Raum ein **Kontinuum mit wenigen dichten Kernclustern** bilden — keine scharf getrennten Inseln.",
             "",
-            "| Scope | `PCA` | `min_cluster_size` | `min_samples` | Cluster | Noise (`n`) | Noise (`%`) | Silhouette (768d, exkl. Noise) |",
+            f"| Scope | `PCA` | `min_cluster_size` | `min_samples` | Cluster | Noise (`n`) | Noise (`%`) | Silhouette ({E.shape[1]}d, exkl. Noise) |",
             "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
         for hs in hdb_summary:
@@ -904,6 +915,8 @@ def run_cluster_check(
     return {
         "n_ev": n,
         "embedding_dim": int(E.shape[1]),
+        "embed_provider": norm_provider,
+        "embed_model": eff_model,
         "scopes": [s[0] for s in scopes],
         "method": method,
         "language_center": language_center,

@@ -12,11 +12,10 @@ from typing import Iterable, List, Optional, Tuple
 from pipeline.config_loader import PipelineConfig, analysis_fingerprint
 from pipeline.constants import SPOT_CHECK_SEED
 from pipeline.embeddings import (
-    DEFAULT_EMBED_MODEL,
-    DEFAULT_EMBED_URL,
+    DEFAULT_EMBED_PROVIDER,
     EmbedFn,
+    embed_texts,
     l2_normalize,
-    ollama_embed_texts,
 )
 from pipeline.helpers import is_non_directional
 from pipeline.models import CaseExtractionBatch, ProcessEvidence
@@ -216,8 +215,9 @@ def merge_evidence_batches(
     spot_check_dropped: int = 0,
     embed_merge: bool = False,
     embed_threshold: float = 0.88,
-    embed_model: str = DEFAULT_EMBED_MODEL,
-    embed_url: str = DEFAULT_EMBED_URL,
+    embed_provider: str = DEFAULT_EMBED_PROVIDER,
+    embed_model: Optional[str] = None,
+    embed_url: Optional[str] = None,
     embed_fn: Optional[EmbedFn] = None,
 ) -> dict:
     """Führt mehrere Extraktions-JSONs (Quellen/Modelle) themenunabhängig zusammen."""
@@ -276,7 +276,12 @@ def merge_evidence_batches(
         if embed_fn is not None:
             emb_matrix = l2_normalize(np.asarray(embed_fn(quote_texts), dtype=np.float32))
         else:
-            emb_matrix = ollama_embed_texts(quote_texts, model=embed_model, url=embed_url)
+            emb_matrix = embed_texts(
+                quote_texts,
+                provider=embed_provider,
+                model=embed_model,
+                url=embed_url,
+            )
 
     clusters: List[List[Tuple[str, ProcessEvidence]]] = []
     cluster_rep_indices: List[int] = []

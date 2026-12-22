@@ -217,6 +217,104 @@ class TestEmbeddingsAndClustering(unittest.TestCase):
             self.assertIn("raw", conf_text)
             self.assertIn("lang_centered", conf_text)
 
+    def test_resolve_embed_settings_providers(self):
+        from unittest.mock import patch
+        from pipeline.embeddings import (
+            DEFAULT_KICONNECT_EMBED_MODEL,
+            DEFAULT_OLLAMA_EMBED_MODEL,
+            DEFAULT_OLLAMA_EMBED_URL,
+            resolve_embed_settings,
+        )
+
+        with patch.dict(
+            "os.environ",
+            {
+                "KICONNECT_BASE_URL": "https://example.kiconnect.test/api/v1/",
+                "KICONNECT_API_KEY": "secret-ki",
+                "OPENAI_BASE_URL": "https://example.openai.test/v1",
+                "OPENAI_API_KEY": "secret-oa",
+            },
+            clear=False,
+        ):
+            p, m, u, k = resolve_embed_settings("kiconnect")
+            self.assertEqual((p, m, u, k), ("kiconnect", DEFAULT_KICONNECT_EMBED_MODEL, "https://example.kiconnect.test/api/v1/embeddings", "secret-ki"))
+
+            p2, m2, u2, k2 = resolve_embed_settings("openai_compatible", model="custom-emb")
+            self.assertEqual((p2, m2, u2, k2), ("openai_compatible", "custom-emb", "https://example.openai.test/v1/embeddings", "secret-oa"))
+
+            p3, m3, u3, k3 = resolve_embed_settings("ollama")
+            self.assertEqual((p3, m3, u3, k3), ("ollama", DEFAULT_OLLAMA_EMBED_MODEL, DEFAULT_OLLAMA_EMBED_URL, ""))
+
+        with self.assertRaises(ValueError):
+            resolve_embed_settings("unknown_provider")
+
+    def test_openai_compatible_embed_texts_sorts_index_and_normalizes(self):
+        import io
+        from unittest.mock import patch
+        from pipeline.embeddings import openai_compatible_embed_texts
+
+        captured = {}
+
+        class _FakeResp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def _fake_urlopen(req, timeout=180):
+            captured["url"] = req.full_url
+            captured["auth"] = req.get_header("Authorization")
+            body = json.dumps({
+                "data": [
+                    {"index": 1, "embedding": [0.0, 3.0, 4.0]},
+                    {"index": 0, "embedding": [3.0, 4.0, 0.0]},
+                ]
+            }).encode("utf-8")
+            return _FakeResp(body)
+
+        with patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+            mat = openai_compatible_embed_texts(
+                ["first", "second"],
+                model="inferenz-qwen3-embedding-8b",
+                url="https://example.kiconnect.test/api/v1",
+                api_key="tok123",
+            )
+        self.assertEqual(captured["url"], "https://example.kiconnect.test/api/v1/embeddings")
+        self.assertEqual(captured["auth"], "Bearer tok123")
+        self.assertEqual(mat.shape, (2, 3))
+        self.assertAlmostEqual(float(mat[0, 0]), 0.6, places=5)
+        self.assertAlmostEqual(float(mat[1, 2]), 0.8, places=5)
+        self.assertAlmostEqual(float(np.linalg.norm(mat[0])), 1.0, places=5)
+        self.assertAlmostEqual(float(np.linalg.norm(mat[1])), 1.0, places=5)
+
+    def test_cache_invalidates_when_switching_embed_model(self):
+        from pipeline.embeddings import load_or_compute_embeddings
+
+        calls = []
+
+        def _emb_fn(texts):
+            calls.append(len(texts))
+            dim = 4 if len(calls) == 1 else 8
+            mat = np.ones((len(texts), dim), dtype=np.float32)
+            return mat
+
+        with tempfile.TemporaryDirectory() as td:
+            cp = Path(td) / "cache.npz"
+            m1 = load_or_compute_embeddings(
+                ["a", "b"], ["1", "2"], cache_path=cp, provider="ollama", model="embeddinggemma-2:440m", embed_fn=_emb_fn
+            )
+            m2 = load_or_compute_embeddings(
+                ["a", "b"], ["1", "2"], cache_path=cp, provider="ollama", model="embeddinggemma-2:440m", embed_fn=_emb_fn
+            )
+            m3 = load_or_compute_embeddings(
+                ["a", "b"], ["1", "2"], cache_path=cp, provider="kiconnect", model="inferenz-qwen3-embedding-8b", embed_fn=_emb_fn
+            )
+            self.assertEqual(m1.shape, (2, 4))
+            self.assertEqual(m2.shape, (2, 4))
+            self.assertEqual(m3.shape, (2, 8))
+            self.assertEqual(len(calls), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

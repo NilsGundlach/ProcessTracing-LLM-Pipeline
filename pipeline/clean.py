@@ -22,11 +22,10 @@ import numpy as np
 
 from pipeline.config_loader import PipelineConfig, analysis_fingerprint
 from pipeline.embeddings import (
-    DEFAULT_EMBED_MODEL,
-    DEFAULT_EMBED_URL,
+    DEFAULT_EMBED_PROVIDER,
     EmbedFn,
+    embed_texts,
     l2_normalize,
-    ollama_embed_texts,
 )
 from pipeline.models import CaseExtractionBatch, ProcessEvidence
 from pipeline.qa_checks import atomic_write_text
@@ -101,8 +100,9 @@ def verify_and_clean_evidences(
     exclude_source_prefixes: Sequence[str] = (),
     mark_verified: bool = False,
     echo_dedup_threshold: float = 0.0,
-    embed_model: str = DEFAULT_EMBED_MODEL,
-    embed_url: str = DEFAULT_EMBED_URL,
+    embed_provider: str = DEFAULT_EMBED_PROVIDER,
+    embed_model: Optional[str] = None,
+    embed_url: Optional[str] = None,
     embed_fn: Optional[EmbedFn] = None,
 ) -> dict:
     """Bereinigt Evidenzkandidaten deterministisch nach Config-Regeln und schreibt UTF-8-JSON."""
@@ -177,7 +177,12 @@ def verify_and_clean_evidences(
         if embed_fn is not None:
             E = l2_normalize(np.asarray(embed_fn(q_texts), dtype=np.float32))
         else:
-            E = ollama_embed_texts(q_texts, model=embed_model, url=embed_url)
+            E = embed_texts(
+                q_texts,
+                provider=embed_provider,
+                model=embed_model,
+                url=embed_url,
+            )
         n = len(kept_dicts)
         uf = _UnionFind(n)
         sims = E @ E.T

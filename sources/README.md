@@ -17,7 +17,7 @@ Die `source_id` steuert direkt das **Within-Study-Pooling** ($\gamma$) in `pipel
 
 ## Dubletten-Vorprüfung (`dedup-docs`)
 
-Vor größeren Extraktionsläufen empfiehlt sich eine Read-only-Prüfung des Quellenordners mit lokalen Ollama-Embeddings (`embeddinggemma-2:440m`), um Mehrfachausgaben und mehrsprachige Übersetzungen (z. B. FR↔EN) zu erkennen:
+Vor größeren Extraktionsläufen empfiehlt sich eine Read-only-Prüfung des Quellenordners (Standard: KI:connect `inferenz-qwen3-embedding-8b`; offline mit `--embed-provider ollama` / `embeddinggemma-2:440m`), um Mehrfachausgaben und mehrsprachige Übersetzungen (z. B. FR↔EN) zu erkennen:
 
 ```powershell
 python cli.py --config config\mein_projekt.json dedup-docs --inputs sources --output-dir runs\dedup_docs --threshold 0.90 --max-words 450

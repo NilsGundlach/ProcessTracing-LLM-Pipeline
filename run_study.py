@@ -103,7 +103,9 @@ def main() -> int:
     ap.add_argument("--cluster-method", choices=("kmeans", "hdbscan", "both"), default="both")
     ap.add_argument("--cluster-cache", default=None)
     ap.add_argument("--blind-sample", type=int, default=30)
-    ap.add_argument("--embed-url", default="http://localhost:11434/api/embed")
+    ap.add_argument("--embed-provider", choices=("kiconnect", "openai_compatible", "ollama"), default="kiconnect")
+    ap.add_argument("--embed-model", default=None)
+    ap.add_argument("--embed-url", default=None)
     ap.add_argument("--python-analysis", default=None, help="Pfad zu Python mit numpy/sklearn/sympy (Auto-Erkennung)")
     ap.add_argument("--rscript", default=None, help="Pfad zu Rscript.exe (Auto-Erkennung)")
     ap.add_argument("--dry-run", action="store_true")
@@ -122,7 +124,12 @@ def main() -> int:
     py_ana = _detect_analysis_python(args.python_analysis)
     rscript = _detect_rscript(args.rscript)
     cli_py = str(REPO_ROOT / "cli.py")
-    ollama_ok = _check_ollama(args.embed_url)
+    ollama_ok = _check_ollama(args.embed_url if args.embed_provider == "ollama" and args.embed_url else "http://localhost:11434/api/embed")
+    embed_args = ["--embed-provider", args.embed_provider]
+    if args.embed_model:
+        embed_args += ["--embed-model", args.embed_model]
+    if args.embed_url:
+        embed_args += ["--embed-url", args.embed_url]
 
     # Plan aufbauen (kanonische Reihenfolge!)
     plan_cmds: list[tuple[str, list[str], list[Path]]] = []
@@ -138,7 +145,7 @@ def main() -> int:
     if "dedup" in steps:
         src_dirs = [str(Path(s).resolve()) for s in args.sources_dir] or [str(p.resolve()) for _, p in corpora if p.is_dir()]
         if src_dirs:
-            plan_cmds.append(("dedup", [py_base, cli_py, "--config", str(cfg_path), "dedup-docs", "--inputs", *src_dirs, "--output-dir", str(run_dir / "dedup_docs"), "--embed-url", args.embed_url], [run_dir / "dedup_docs" / "dedup_review_report.md"]))
+            plan_cmds.append(("dedup", [py_base, cli_py, "--config", str(cfg_path), "dedup-docs", "--inputs", *src_dirs, "--output-dir", str(run_dir / "dedup_docs"), *embed_args], [run_dir / "dedup_docs" / "dedup_review_report.md"]))
 
     model_specs = [tuple(m.split("=", 1)) for m in args.models if "=" in m]
 
@@ -170,7 +177,7 @@ def main() -> int:
             if not comb_files:
                 continue
             q2 = cdir / "quorum2.json"
-            cmd = [py_base, cli_py, "--config", str(cfg_path), "merge", "--inputs", *m_args, "--output", str(q2), "--min-coders", str(args.min_coders), "--conflict-policy", "majority", "--embed-url", args.embed_url]
+            cmd = [py_base, cli_py, "--config", str(cfg_path), "merge", "--inputs", *m_args, "--output", str(q2), "--min-coders", str(args.min_coders), "--conflict-policy", "majority", *embed_args]
             if args.embed_merge:
                 cmd.append("--embed-merge")
             plan_cmds.append((f"merge:{lbl}", cmd, [q2]))
@@ -180,7 +187,7 @@ def main() -> int:
             cdir = run_dir / lbl
             in_q2 = src_p.resolve() if (src_p.is_file() and src_p.suffix.lower() == ".json") else (cdir / "quorum2.json")
             out_ver = cdir / "quorum2_verified.json"
-            cmd = [py_base, cli_py, "--config", str(cfg_path), "verify-rules", "--input", str(in_q2), "--output", str(out_ver), "--echo-dedup-threshold", str(args.echo_dedup_threshold), "--embed-url", args.embed_url]
+            cmd = [py_base, cli_py, "--config", str(cfg_path), "verify-rules", "--input", str(in_q2), "--output", str(out_ver), "--echo-dedup-threshold", str(args.echo_dedup_threshold), *embed_args]
             if args.exclude_prefix:
                 cmd += ["--exclude-prefix", *args.exclude_prefix]
             if args.mark_verified:
@@ -200,7 +207,7 @@ def main() -> int:
     if "cluster" in steps:
         c_inputs = [f"{lbl}={ver_p}" for lbl, ver_p in verified_inputs]
         out_cl = run_dir / "analysis"
-        cmd = [py_ana, cli_py, "--config", str(cfg_path), "cluster-check", "--inputs", *c_inputs, "--output-dir", str(out_cl), "--method", args.cluster_method, "--run-label", run_dir.name, "--embed-url", args.embed_url]
+        cmd = [py_ana, cli_py, "--config", str(cfg_path), "cluster-check", "--inputs", *c_inputs, "--output-dir", str(out_cl), "--method", args.cluster_method, "--run-label", run_dir.name, *embed_args]
         if args.cluster_cache:
             cmd += ["--cache", str(Path(args.cluster_cache).resolve())]
         plan_cmds.append(("cluster", cmd, [out_cl / "cluster_check_confounders.csv"]))
@@ -240,6 +247,7 @@ def main() -> int:
             "python_base": py_base,
             "python_analysis": py_ana,
             "rscript": rscript,
+            "embed_provider": args.embed_provider,
             "ollama_reachable": ollama_ok,
         },
         "steps_requested": steps,

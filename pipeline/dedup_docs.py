@@ -15,12 +15,12 @@ from typing import Optional, Sequence
 import numpy as np
 
 from pipeline.embeddings import (
-    DEFAULT_EMBED_MODEL,
-    DEFAULT_EMBED_URL,
+    DEFAULT_EMBED_PROVIDER,
     EmbedFn,
     detect_language_heuristic,
+    embed_texts,
     l2_normalize,
-    ollama_embed_texts,
+    resolve_embed_settings,
 )
 from pipeline.qa_checks import atomic_write_text, read_text_long
 
@@ -51,8 +51,9 @@ def dedup_documents(
     out_dir: Path | str,
     threshold: float = 0.90,
     max_words: int = 450,
-    model: str = DEFAULT_EMBED_MODEL,
-    url: str = DEFAULT_EMBED_URL,
+    provider: str = DEFAULT_EMBED_PROVIDER,
+    model: Optional[str] = None,
+    url: Optional[str] = None,
     batch_size: int = 8,
     embed_fn: Optional[EmbedFn] = None,
 ) -> dict:
@@ -61,6 +62,7 @@ def dedup_documents(
         raise ValueError("threshold muss zwischen 0.0 und 1.0 liegen.")
     if max_words < 10:
         raise ValueError("max_words muss mindestens 10 sein.")
+    norm_provider, eff_model, _endpoint, _api_key = resolve_embed_settings(provider, model, url)
 
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -109,9 +111,10 @@ def dedup_documents(
                     elapsed = max(time.time() - t0, 0.01)
                     print(f"  dedup-docs: Embedded {done}/{total} ({done / elapsed:.2f} dok/s, {elapsed:.1f}s)", flush=True)
 
-            E = ollama_embed_texts(
+            E = embed_texts(
                 texts,
-                model=model,
+                provider=norm_provider,
+                model=eff_model,
                 url=url,
                 batch_size=batch_size,
                 progress_cb=_progress,
@@ -156,7 +159,7 @@ def dedup_documents(
         "# Dokument-Deduplizierungs-Prüfbericht (Stufe 1, read-only)",
         "",
         f"- Geprüfte Dokumente (`.md`/`.markdown`): **`{n}`**",
-        f"- Embedding-Modell: `{model}` (`max_words = {max_words}`, Schwelle `cosine >= {threshold:.2f}`)",
+        f"- Embedding-Modell: `{eff_model}` (Provider: `{norm_provider}`, `max_words = {max_words}`, Schwelle `cosine >= {threshold:.2f}`)",
         f"- Verdächtige Paare gesamt: **`{len(pairs)}`** (`{n_verbatim}` Nahezu-Wortlaut, **`{n_para}` Paraphrase/Übersetzung**, `{n_cross_lang}` sprachübergreifend)",
         "- **Hinweis:** Es wurden keine Quelldateien verändert oder gelöscht.",
         "",

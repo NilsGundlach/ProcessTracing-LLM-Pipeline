@@ -247,6 +247,7 @@
   "provider_defaults": {
     "kiconnect": {
       "model": "inferenz-mistral-small-4-119b",
+      "embed_model": "inferenz-qwen3-embedding-8b",
       "delay_s": 1.0,
       "thinking": false
     },

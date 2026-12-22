@@ -29,7 +29,7 @@ Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbar
 | :--- | :--- |
 | `pipeline/config_loader.py`, `pipeline/models.py` | Projektkonfiguration und Evidenzschema validieren |
 | `pipeline/source_reader.py`, `pipeline/chunking.py` | Markdown und durchsuchbare PDFs einlesen und in Text-Chunks zerlegen |
-| `pipeline/embeddings.py` | Lokale Ollama-Embeddings (`embeddinggemma-2:440m`), L2-Normierung und Per-Language Mean-Centering |
+| `pipeline/embeddings.py` | Provider-agnostische Embeddings (Standard: KI:connect `inferenz-qwen3-embedding-8b`, 4096d; Ollama `embeddinggemma-2:440m` als Offline-Fallback) |
 | `pipeline/dedup_docs.py` | Stufe-1 Dokument-Deduplizierung inkl. Cross-Language FR↔EN-Erkennung (`cli.py dedup-docs`) |
 | `pipeline/llm_client.py`, `pipeline/extraction.py` | Chunkweise LLM-Extraktion (Non-Reasoning, Streaming, `.chk_<sha1>`-Checkpoints) |
 | `pipeline/merge.py` | Multi-Coder-Konsolidierung (Token-Overlap, optional `--embed-merge`, `--min-coders`-Quorum, `--conflict-policy`) |

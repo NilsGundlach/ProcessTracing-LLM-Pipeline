@@ -26,7 +26,7 @@ Vor dem Start benötigen Sie:
 - **Analysemodus:** Für einen deskriptiven Evidenzbericht `analysis_mode: "descriptive"` mit `coding_test_types` und `coding_directions` verwenden. Dieser Modus benötigt und berechnet keine Bayes-Likelihoods.
 - **Quelldateien:** Markdown (`.md`, `.markdown`) oder ein PDF mit extrahierbarer Textebene. Die CLI unterstützt derzeit keine gescannten PDFs/OCR.
 - **Provider-Zugang:** Für die Extraktion wird ein API-Zugang für `kiconnect`, `openai_compatible`, `nvidia`, `gemini` oder `mistral` benötigt. Der Rohtext wird zur Analyse an den ausgewählten Provider übertragen. Prüfen Sie vorher Datenschutz, Nutzungsbedingungen und Ihre Berechtigung, die Texte dort verarbeiten zu lassen.
-- **Optionale lokale Werkzeuge:** Für die dreistufige Embedding-QA (`dedup-docs`, `--embed-merge`, `cluster-check`, Echo-Dedup in `verify-rules`) wird ein lokales **Ollama** mit `embeddinggemma-2:440m` unterstützt. Für Monte-Carlo-Bayes, Leave-One-Study-Out (LOSO), `irrCAC` und Blind-Review-Evaluation wird **R** (`Rscript`) benötigt (siehe [`r_analysis/README.md`](r_analysis/README.md)).
+- **Embeddings (Standard: KI:connect NRW, optional lokal):** Alle 3 Embedding-Stufen (`dedup-docs`, `--embed-merge`, `cluster-check`, Echo-Dedup in `verify-rules`) nutzen standardmäßig **`inferenz-qwen3-embedding-8b`** (4096d) über `--embed-provider kiconnect` (optionales Zweitmodell: `inferenz-e5-mistral-7b-instruct`). Für sensible/offline Dokumente bleibt lokales **Ollama** (`--embed-provider ollama`, `embeddinggemma-2:440m`) voll unterstützt. Für Monte-Carlo-Bayes, Leave-One-Study-Out (LOSO), `irrCAC` und Blind-Review-Evaluation wird **R** (`Rscript`) benötigt (siehe [`r_analysis/README.md`](r_analysis/README.md)).
 
 ## 2. Projektumgebung einrichten
 
@@ -44,7 +44,7 @@ python -m pip install -r requirements.txt
 python -m pip install -r requirements-analysis.txt
 ```
 
-Für lokale Embeddings (`dedup-docs`, `--embed-merge`, `cluster-check`, Echo-Deduplizierung) installieren Sie Ollama und laden das Standardmodell:
+Für die **Offline-/Datenschutz-Alternative** über lokales Ollama (`--embed-provider ollama`) installieren Sie Ollama und laden das lokale Standardmodell:
 
 ```powershell
 ollama pull embeddinggemma-2:440m
@@ -112,7 +112,7 @@ Bei Erfolg erscheint `Config OK` mit Projektname, Version und Zahl der erlaubten
 
 ### Optionaler Vorabschritt: Dokument-Dubletten prüfen (`dedup-docs`)
 
-Vor großen Läufen findet `dedup-docs` (Read-only, lokale Ollama-Embeddings) Mehrfachausgaben und mehrsprachige Übersetzungen (z. B. FR↔EN) im Quellenordner:
+Vor großen Läufen findet `dedup-docs` (Read-only, Standard `--embed-provider kiconnect` mit `inferenz-qwen3-embedding-8b`; offline mit `--embed-provider ollama`) Mehrfachausgaben und mehrsprachige Übersetzungen (z. B. FR↔EN) im Quellenordner:
 
 ```powershell
 python cli.py --config config\mein_projekt.json dedup-docs `
@@ -301,7 +301,7 @@ python cli.py --config config\mein_projekt.json merge `
   --embed-threshold 0.88
 ```
 
-Mit `--embed-merge` aktiviert `merge` optionales **Hybrid-Matching** (Token-Overlap **oder** Embedding-Cosine ≥ `--embed-threshold` innerhalb derselben Quelle via Ollama), sodass auch leicht paraphrasierte Zitate zwischen verschiedenen Modellen zusammengeführt werden. Mit `--conflict-policy majority` wird bei Modell-Dissens (z. B. abweichender Phase oder Untersuchungseinheit) genau 1 Mehrheitskandidat pro Zitat-Cluster ausgegeben (Standard: `all` gibt alle Varianten aus), während alle abweichenden Codierungen in der Review-Datei erhalten bleiben. Mit `--spot-check-dropped N` wird zusätzlich eine deterministische Stichprobe (`*_dropped_spotcheck.md`, Gegenbelege priorisiert) der per Quorum ausgefilterten `1/N`-Kandidaten erzeugt.
+Mit `--embed-merge` aktiviert `merge` optionales **Hybrid-Matching** (Token-Overlap **oder** Embedding-Cosine ≥ `--embed-threshold` innerhalb derselben Quelle; Standard: `--embed-provider kiconnect`), sodass auch leicht paraphrasierte Zitate zwischen verschiedenen Modellen zusammengeführt werden. Mit `--conflict-policy majority` wird bei Modell-Dissens (z. B. abweichender Phase oder Untersuchungseinheit) genau 1 Mehrheitskandidat pro Zitat-Cluster ausgegeben (Standard: `all` gibt alle Varianten aus), während alle abweichenden Codierungen in der Review-Datei erhalten bleiben. Mit `--spot-check-dropped N` wird zusätzlich eine deterministische Stichprobe (`*_dropped_spotcheck.md`, Gegenbelege priorisiert) der per Quorum ausgefilterten `1/N`-Kandidaten erzeugt.
 
 ## 8. Projekt-Codebuch automatisch erzeugen (`codebook`)
 
@@ -315,7 +315,7 @@ Ohne `--output` entsteht `CODEBOOK_<project_name>.md`. Mit `--sources-manifest` 
 
 ## 9. Unüberwachter Cluster-Gegencheck (`cluster-check`)
 
-Zur post-hoc-Strukturprüfung gegen bestätigende Codier-Biases und Sprach-Confounding clustert `cluster-check` (benötigt `requirements-analysis.txt` und Ollama) alle Zitate ohne Nutzung der vergebenen Labels — global und innerhalb jeder Ziel-Einheit:
+Zur post-hoc-Strukturprüfung gegen bestätigende Codier-Biases und Sprach-Confounding clustert `cluster-check` (benötigt `requirements-analysis.txt`; Standard: `--embed-provider kiconnect` mit `inferenz-qwen3-embedding-8b`, optional `inferenz-e5-mistral-7b-instruct` oder `--embed-provider ollama`) alle Zitate ohne Nutzung der vergebenen Labels — global und innerhalb jeder Ziel-Einheit:
 
 ```powershell
 python cli.py --config config\mein_projekt.json cluster-check `

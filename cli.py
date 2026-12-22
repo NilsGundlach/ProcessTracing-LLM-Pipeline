@@ -27,7 +27,7 @@ from pipeline.config_loader import (
 )
 from pipeline.constants import DEFAULT_MAX_PER_STUDY
 from pipeline.dedup_docs import dedup_documents
-from pipeline.embeddings import DEFAULT_EMBED_MODEL, DEFAULT_EMBED_URL
+from pipeline.embeddings import DEFAULT_EMBED_PROVIDER, SUPPORTED_EMBED_PROVIDERS
 from pipeline.extraction import run_source_extraction
 from pipeline.intercoder import compare_batches
 from pipeline.merge import load_evidences_compat, merge_evidence_batches
@@ -150,16 +150,18 @@ def main():
         default=0.88,
         help="Cosine-Schwelle für --embed-merge (Standard: 0.88)",
     )
-    p_mrg.add_argument("--embed-model", default=DEFAULT_EMBED_MODEL, help="Ollama Embedding-Modell")
-    p_mrg.add_argument("--embed-url", default=DEFAULT_EMBED_URL, help="Ollama /api/embed Endpoint")
+    p_mrg.add_argument("--embed-provider", choices=SUPPORTED_EMBED_PROVIDERS, default=DEFAULT_EMBED_PROVIDER, help="Embedding-Provider (Standard: kiconnect)")
+    p_mrg.add_argument("--embed-model", default=None, help="Optionales Embedding-Modell-Override")
+    p_mrg.add_argument("--embed-url", default=None, help="Optionales Embedding-Endpoint-Override")
 
     p_dd = sub.add_parser("dedup-docs", help="Stufe 1: Read-only Dokument-Deduplizierung (inkl. FR<->EN) via Embeddings")
     p_dd.add_argument("--inputs", nargs="+", required=True, help="Ein oder mehrere Quellenverzeichnisse (.md/.markdown)")
     p_dd.add_argument("--output-dir", required=True, help="Ausgabeordner für dedup_review_report.{csv,md}")
     p_dd.add_argument("--threshold", type=_bounded_unit_interval, default=0.90, help="Cosine-Schwelle (Standard: 0.90)")
     p_dd.add_argument("--max-words", type=_positive_int, default=450, help="Wörter ab Dokumentanfang (Standard: 450)")
-    p_dd.add_argument("--embed-model", default=DEFAULT_EMBED_MODEL)
-    p_dd.add_argument("--embed-url", default=DEFAULT_EMBED_URL)
+    p_dd.add_argument("--embed-provider", choices=SUPPORTED_EMBED_PROVIDERS, default=DEFAULT_EMBED_PROVIDER)
+    p_dd.add_argument("--embed-model", default=None)
+    p_dd.add_argument("--embed-url", default=None)
 
     p_cc = sub.add_parser("cluster-check", help="Stufe 3: Unsupervised Cluster-Gegencheck (Global + Within-Unit + Confounder + c-TF-IDF)")
     p_cc.add_argument("--inputs", nargs="+", required=True, help="Evidenz-JSONs oder label=pfad Einträge")
@@ -172,8 +174,9 @@ def main():
     p_cc.add_argument("--cache", help="Optionaler .npz-Embedding-Cache")
     p_cc.add_argument("--rejected-inputs", nargs="+", help="Optionale verworfene Kandidaten-JSONs für Recall-Projektion")
     p_cc.add_argument("--run-label", help="Optionales Label für Dateinamen/Überschrift")
-    p_cc.add_argument("--embed-model", default=DEFAULT_EMBED_MODEL)
-    p_cc.add_argument("--embed-url", default=DEFAULT_EMBED_URL)
+    p_cc.add_argument("--embed-provider", choices=SUPPORTED_EMBED_PROVIDERS, default=DEFAULT_EMBED_PROVIDER)
+    p_cc.add_argument("--embed-model", default=None)
+    p_cc.add_argument("--embed-url", default=None)
 
     p_vr = sub.add_parser("verify-rules", help="Deterministische, config-gesteuerte Regelbereinigung vor Analyse")
     p_vr.add_argument("--input", required=True, help="Pfad zur konsolidierten Evidenz-JSON (z. B. quorum2.json)")
@@ -181,8 +184,9 @@ def main():
     p_vr.add_argument("--exclude-prefix", nargs="*", default=[], help="Zusätzliche auszuschließende source_id-Präfixe")
     p_vr.add_argument("--mark-verified", action="store_true", help="Setzt verified_by_human=true (nur nach bewusster Freigabe!)")
     p_vr.add_argument("--echo-dedup-threshold", type=_bounded_unit_interval, default=0.0, help="Optional: Cross-Study-Echo-Deduplizierung ab Cosine (0 = aus)")
-    p_vr.add_argument("--embed-model", default=DEFAULT_EMBED_MODEL)
-    p_vr.add_argument("--embed-url", default=DEFAULT_EMBED_URL)
+    p_vr.add_argument("--embed-provider", choices=SUPPORTED_EMBED_PROVIDERS, default=DEFAULT_EMBED_PROVIDER)
+    p_vr.add_argument("--embed-model", default=None)
+    p_vr.add_argument("--embed-url", default=None)
 
     p_br = sub.add_parser("blind-review", help="Erzeugt interaktives zweistufiges Blind-Review-HTML + Bogen-/Schlüssel-CSVs")
     p_br.add_argument("--corpus", action="append", required=True, help="label=path/to/verified.json (wiederholbar)")
@@ -383,6 +387,7 @@ def main():
             spot_check_dropped=max(0, args.spot_check_dropped),
             embed_merge=args.embed_merge,
             embed_threshold=args.embed_threshold,
+            embed_provider=args.embed_provider,
             embed_model=args.embed_model,
             embed_url=args.embed_url,
         )
@@ -395,6 +400,7 @@ def main():
             args.output_dir,
             threshold=args.threshold,
             max_words=args.max_words,
+            provider=args.embed_provider,
             model=args.embed_model,
             url=args.embed_url,
         )
@@ -412,6 +418,7 @@ def main():
             cache_path=args.cache,
             rejected_inputs=args.rejected_inputs,
             run_label=args.run_label,
+            embed_provider=args.embed_provider,
             embed_model=args.embed_model,
             embed_url=args.embed_url,
             language_center=not args.no_language_center,
@@ -428,6 +435,7 @@ def main():
             exclude_source_prefixes=args.exclude_prefix,
             mark_verified=args.mark_verified,
             echo_dedup_threshold=args.echo_dedup_threshold,
+            embed_provider=args.embed_provider,
             embed_model=args.embed_model,
             embed_url=args.embed_url,
         )
