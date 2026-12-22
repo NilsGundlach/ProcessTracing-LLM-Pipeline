@@ -178,6 +178,48 @@ def run_source_extraction(
 
     config_hash = hashlib.sha256(cfg.model_dump_json().encode("utf-8")).hexdigest()
     checkpoint_dir = checkpoint_dir_for(output_file)
+
+    # Dokument-Level-Resume: bereits vollstaendig fertiggestellte Dokumente ohne Checkpoints ueberspringen
+    if (
+        resume
+        and output_file.is_file()
+        and metadata_file.is_file()
+        and (keep_checkpoints or not checkpoint_dir.exists())
+        and (not write_review or review_file.is_file())
+    ):
+        try:
+            saved_doc_meta = json.loads(read_text_long(metadata_file))
+            expected_doc_meta = {
+                "provider": provider,
+                "model": effective_model,
+                "source_id": resolved_source_id,
+                "source_sha256": source_hash,
+                "config_sha256": config_hash,
+                "analysis_sha256": analysis_fingerprint(cfg),
+                "prompt_version": _PROMPT_VERSION,
+            }
+            if all(saved_doc_meta.get(k) == v for k, v in expected_doc_meta.items()):
+                existing_batch = CaseExtractionBatch.model_validate_json(read_text_long(output_file))
+                for existing_ev in existing_batch.evidences:
+                    existing_ev.validate_against_config(cfg)
+                return {
+                    "dry_run": False,
+                    "source_pages": source_pages,
+                    "chunk_count": len(chunks),
+                    "processable_chunks": len(processable_chunks),
+                    "short_chunks": len(short_chunks),
+                    "evidence_count": len(existing_batch.evidences),
+                    "cached_chunks": len(processable_chunks),
+                    "zero_evidence_chunks": [],
+                    "failed_chunks": [],
+                    "pages_without_text": pages_without_text,
+                    "output_path": str(output_file),
+                    "metadata_path": str(metadata_file),
+                    "review_path": str(review_file) if write_review else None,
+                }
+        except (OSError, ValueError) as exc:
+            _LOGGER.warning("Vorhandenes Ergebnis %s nicht wiederverwendbar; extrahiere neu: %s", output_file, exc)
+
     evidences = []
     seen = set()
     review_rows = []

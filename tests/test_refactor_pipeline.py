@@ -225,6 +225,58 @@ class TestRefactorPipeline(unittest.TestCase):
             self.assertIn("--sources-dir", by_step["blind_review"])
             self.assertIn(str(src_dir.resolve()), by_step["blind_review"])
 
+    def test_resume_reuses_completed_document_without_checkpoints(self):
+        from unittest.mock import patch
+        from pipeline.extraction import run_source_extraction
+        from pipeline.models import CaseExtractionBatch
+
+        batch = CaseExtractionBatch(source_document="doc.md", evidences=[])
+        source_text = "Empirical evidence statement for resume testing. " * 20
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            src = p / "doc.md"
+            out = p / "doc.json"
+            src.write_text(source_text, encoding="utf-8")
+            with patch("pipeline.extraction.extract_with_retry", return_value=batch):
+                r1 = run_source_extraction(
+                    self.cfg, src, out, provider="kiconnect", model="Qwen38.S",
+                    delay_s=0, resume=True, keep_checkpoints=False, write_review=False,
+                )
+            self.assertEqual(r1["cached_chunks"], 0)
+            self.assertTrue(out.is_file())
+            self.assertFalse((out.parent / ".doc_checkpoints").exists())
+
+            with patch("pipeline.extraction.extract_with_retry", side_effect=AssertionError("should not re-extract")):
+                r2 = run_source_extraction(
+                    self.cfg, src, out, provider="kiconnect", model="Qwen38.S",
+                    delay_s=0, resume=True, keep_checkpoints=False, write_review=False,
+                )
+            self.assertEqual(r2["cached_chunks"], 1)
+            self.assertEqual(r2["evidence_count"], 0)
+            self.assertEqual(r2["failed_chunks"], [])
+
+    def test_run_study_parallel_models_flag_in_dry_run(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            src_dir = base / "corpus1"
+            src_dir.mkdir()
+            out_dir = base / "dry"
+            proc = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "run_study.py"),
+                 "--config", str(REPO_ROOT / "config" / "sahel_final.json"),
+                 "--run-dir", str(out_dir),
+                 "--corpora", f"c1={src_dir}",
+                 "--steps", "extract,merge",
+                 "--models", "m1=A", "m2=B",
+                 "--parallel-models", "--dry-run"],
+                cwd=str(REPO_ROOT), capture_output=True, text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = json.loads((out_dir / "run_manifest.json").read_text(encoding="utf-8"))
+            self.assertTrue(data["binaries"]["parallel_models"])
+            steps = [e["step"] for e in data["executions"]]
+            self.assertEqual(steps, ["extract:c1:m1", "extract:c1:m2", "merge:c1"])
+
 
 if __name__ == "__main__":
     unittest.main()

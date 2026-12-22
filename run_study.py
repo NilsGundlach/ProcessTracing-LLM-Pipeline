@@ -14,6 +14,7 @@ Beispiel (Dry-Run):
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import shutil
@@ -100,6 +101,7 @@ def main() -> int:
     ap.add_argument("--provider", default="kiconnect")
     ap.add_argument("--delay", type=float, default=None, help="Optionale Pause zwischen API-Anfragen in Sekunden für extract")
     ap.add_argument("--models", nargs="*", default=[], help="Optional label=model Liste für extract")
+    ap.add_argument("--parallel-models", action="store_true", help="Führt alle Modelle je Korpus parallel aus (bei extract)")
     ap.add_argument("--cluster-method", choices=("kmeans", "hdbscan", "both"), default="both")
     ap.add_argument("--cluster-cache", default=None)
     ap.add_argument("--blind-sample", type=int, default=30)
@@ -248,6 +250,7 @@ def main() -> int:
             "python_analysis": py_ana,
             "rscript": rscript,
             "embed_provider": args.embed_provider,
+            "parallel_models": bool(args.parallel_models),
             "ollama_reachable": ollama_ok,
         },
         "steps_requested": steps,
@@ -264,8 +267,8 @@ def main() -> int:
         print(json.dumps(manifest, ensure_ascii=False, indent=2))
         return 0
 
-    for s_name, cmd, outs in plan_cmds:
-        print(f"[RUN] {s_name}", flush=True)
+    def _run_single_step(s_name: str, cmd: list[str], outs: list[Path], tag: str = "RUN") -> tuple[dict, int]:
+        print(f"[{tag}] {s_name}", flush=True)
         t0 = time.time()
         proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace")
         dt = round(time.time() - t0, 2)
@@ -282,12 +285,53 @@ def main() -> int:
         }
         if proc.returncode != 0:
             entry["stderr_tail"] = (proc.stderr or "")[-800:]
+            print(f"[FAIL] {s_name} (rc={proc.returncode}, {dt}s)\n{entry['stderr_tail']}", file=sys.stderr, flush=True)
+        else:
+            print(f"[OK] {s_name} ({dt}s)", flush=True)
+        return entry, proc.returncode
+
+    idx = 0
+    n_cmds = len(plan_cmds)
+    while idx < n_cmds:
+        s_name, cmd, outs = plan_cmds[idx]
+        if args.parallel_models and s_name.startswith("extract:"):
+            parts = s_name.split(":", 2)
+            corp_lbl = parts[1] if len(parts) >= 2 else ""
+            group: list[tuple[str, list[str], list[Path]]] = []
+            while idx < n_cmds:
+                gn, gc, go = plan_cmds[idx]
+                gp = gn.split(":", 2)
+                if gn.startswith("extract:") and (gp[1] if len(gp) >= 2 else "") == corp_lbl:
+                    group.append((gn, gc, go))
+                    idx += 1
+                else:
+                    break
+            if len(group) > 1:
+                with ThreadPoolExecutor(max_workers=len(group)) as pool:
+                    futures = [pool.submit(_run_single_step, gn, gc, go, "RUN-PAR") for gn, gc, go in group]
+                    results = [f.result() for f in futures]
+                failed_rc = 0
+                for entry, rc in results:
+                    manifest["executions"].append(entry)
+                    if rc != 0 and failed_rc == 0:
+                        failed_rc = rc
+                if failed_rc != 0:
+                    (run_dir / "run_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    return failed_rc
+                continue
+            entry, rc = _run_single_step(*group[0])
             manifest["executions"].append(entry)
-            (run_dir / "run_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            print(f"[FAIL] {s_name} (rc={proc.returncode}, {dt}s)\n{entry['stderr_tail']}", file=sys.stderr)
-            return proc.returncode
+            if rc != 0:
+                (run_dir / "run_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                return rc
+            continue
+
+        entry, rc = _run_single_step(s_name, cmd, outs)
         manifest["executions"].append(entry)
-        print(f"[OK] {s_name} ({dt}s)", flush=True)
+        if rc != 0:
+            (run_dir / "run_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            return rc
+        idx += 1
 
     mpath = run_dir / "run_manifest.json"
     mpath.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
