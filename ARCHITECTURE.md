@@ -3,7 +3,7 @@
 Dieses Dokument visualisiert die Software- und Datenarchitektur der `ProcessTracing-LLM-Pipeline` auf dem aktuellen Stand (**GitHub-natives Mermaid**, ohne externe Bilddateien).
 
 - **C4 Level 1–3:** Systemkontext, Container-Schichten und Komponenten innerhalb von `pipeline/`
-- **UML:** Sequenzdiagramm (zweistufiger Ablauf inkl. *Human-in-the-Loop-Gate*) und Klassendiagramm (Konfigurations- und Evidenzmodell)
+- **UML:** Sequenzdiagramm (dreistufiger Ablauf inkl. *Human-in-the-Loop-Gate* `blind_review → workbench → apply_workbench` und durchgehendem XAI-Audit-Trail) und Klassendiagramm (Konfigurations- und Evidenzmodell)
 
 > **Tipp:** GitHub, VS Code und Obsidian rendern alle fünf Mermaid-Blöcke direkt im Browser/Editor.
 
@@ -25,8 +25,8 @@ flowchart LR
     clouds["Optionale Cloud-APIs (Gemini, NVIDIA NIM, Mistral)"]
     fs["Dateisystem / Git (Quellen .md/.pdf, config/*.json, runs/)"]
 
-    researcher -->|"Konfiguriert, startet, adjudiziert Blind-Review"| pipeline
-    reviewer -->|"Prüft Code, Manifest, Codebuch & HTML-Review"| fs
+    researcher -->|"Konfiguriert, prüft & modifiziert in HTML-Workbench"| pipeline
+    reviewer -->|"Prüft Code, Manifest, dropped_ties, _removed_report & _human_audit_log"| fs
     pipeline -->|"Extraktion (temp=0.0, thinking=false) & Embeddings (4096d)"| kiconnect
     pipeline -.->|"Offline-Embeddings (Datenschutz)"| ollama
     pipeline -.->|"Optionale Alternative"| clouds
@@ -52,7 +52,7 @@ flowchart TB
     end
 
     subgraph core_py["Generische Python-Schicht (pipeline/)"]
-        py_lib["pipeline/*.py (Ingest, Embeddings, Extraktion, Merge, Clean, Cluster, Review, Bayes, SymPy)"]
+        py_lib["pipeline/*.py (Ingest, Embeddings, Extraktion, Backfill, Merge, Clean, Blind-Review, Workbench, Cluster, Bayes, SymPy, Plots)"]
     end
 
     subgraph core_r["Generische R-Schicht (r_analysis/)"]
@@ -64,7 +64,7 @@ flowchart TB
     end
 
     subgraph artifacts["Laufzeit-Artefakte (runs/<lauf>/)"]
-        runs["Checkpoints (.chk_*) | *_combined.json | quorum2*.json | analysis/ | r_bayes/ | blind_review/"]
+        runs["Checkpoints | *_combined.json | quorum2*.json & dropped_ties | _removed_report.md | workbench/ (curated + _human_audit_log) | analysis/figures/ | r_bayes/ | blind_review/"]
     end
 
     cfg --> run_study
@@ -98,21 +98,24 @@ flowchart TB
         embeddings["embeddings.py"]
         dedup_docs["dedup_docs.py"]
         llm_client["llm_client.py"]
+        backfill_rationales["backfill_rationales.py"]
         extraction["extraction.py"]
         merge["merge.py"]
     end
 
-    subgraph s_qa["QA, Bereinigung & Adjudikation"]
+    subgraph s_qa["QA, Bereinigung & Human-in-the-Loop"]
         qa_checks["qa_checks.py"]
         clean["clean.py"]
+        blind_review["blind_review.py"]
+        workbench["workbench.py"]
         audit["audit.py"]
         cluster_check["cluster_check.py"]
-        blind_review["blind_review.py"]
     end
 
-    subgraph s_inf["Inferenz, Vergleich & Doku"]
+    subgraph s_inf["Inferenz, Vergleich, Grafik & Doku"]
         bayes_3h["bayes_3h.py"]
         sympy_verify["sympy_verify.py"]
+        report_plots["report_plots.py"]
         intercoder["intercoder.py"]
         codebook["codebook.py"]
     end
@@ -127,26 +130,33 @@ flowchart TB
     chunking --> extraction
     dedup_docs --> embeddings
     dedup_docs -->|"bereinigter Korpus"| extraction
+    llm_client --> backfill_rationales
     llm_client --> extraction
     extraction --> qa_checks
     extraction -->|"pro Modell *_combined.json"| merge
     embeddings --> merge
-    merge -->|"quorum2.json"| clean
+    merge -->|"quorum2.json + dropped_ties"| clean
     embeddings --> clean
-    clean -->|"quorum2_verified.json"| cluster_check
+    clean -->|"quorum2_verified.json + _removed_report.md"| blind_review
+    clean -->|"quorum2_verified.json"| workbench
+    blind_review -->|"optionaler Seed CSV"| workbench
+    workbench -->|"quorum2_human_curated.json + _human_audit_log.json"| audit
+    workbench -->|"quorum2_human_curated.json"| bayes_3h
+    workbench -->|"quorum2_human_curated.json"| cluster_check
     embeddings --> cluster_check
-    clean --> blind_review
-    clean --> audit
-    clean --> bayes_3h
     merge --> intercoder
     bayes_3h -->|"Paritätsabgleich"| sympy_verify
+    bayes_3h --> report_plots
+    sympy_verify --> report_plots
+    cluster_check --> report_plots
+    audit --> report_plots
 ```
 
 ---
 
-## 4. UML-Sequenzdiagramm — Zweistufige Ausführung & Human-in-the-Loop-Gate
+## 4. UML-Sequenzdiagramm — Dreistufige Ausführung & Human-in-the-Loop-Gate
 
-Zeigt die zeitliche Abfolge eines vollständigen End-to-End-Laufs inklusive paralleler 3-Modell-Extraktion (`--parallel-models`) und der bewussten Trennung zwischen **Stage 1** (vor Prüfung) und **Stage 2** (nach menschlicher Adjudikation).
+Zeigt die zeitliche Abfolge eines vollständigen End-to-End-Laufs inklusive paralleler 3-Modell-Extraktion (`--parallel-models`), vorgeschalteter HTML-Evidenz-Workbench (**Stufe 2**) und finaler Analyse samt Publikationsgrafiken (**Stufe 3**).
 
 ```mermaid
 sequenceDiagram
@@ -154,44 +164,46 @@ sequenceDiagram
     participant O as run_study.py
     participant E as Embedding-API (Qwen3-8B)
     participant L as KI:Connect (3 LLMs)
-    participant P as Bereinigung & Review
-    participant R as R & SymPy
+    participant P as Bereinigung & Workbench
+    participant R as Analyse, R, SymPy & Plots
 
-    F->>O: Stage 1 starten (extract,merge,verify,cluster,blind_review)
+    Note over F,P: Stufe 1 — Vorverarbeitung, Extraktion & Konsolidierung
+    F->>O: Stufe 1 starten (dedup,extract,merge,verify)
     O->>E: dedup-docs (read-only, 4096d, inkl. FR<->EN)
     E-->>O: dedup_review_report.{csv,md}
 
-    par Parallele Extraktion (--parallel-models, temp=0.0, thinking=false)
-        O->>L: extract Qwen38.S (--resume, .chk_*)
-        L-->>O: qwen38s_combined.json
+    par Parallele Extraktion (--parallel-models, temp=0.0, require_rationale=True)
+        O->>L: extract Qwen38.S (--resume, bibliography_cutoff)
+        L-->>O: qwen38s_combined.json + .meta.json
     and
-        O->>L: extract Open AI OSS (--resume, .chk_*)
-        L-->>O: openai_oss_combined.json
+        O->>L: extract Open AI OSS (--resume, bibliography_cutoff)
+        L-->>O: openai_oss_combined.json + .meta.json
     and
-        O->>L: extract Mistral Small 4 (--resume, .chk_*)
-        L-->>O: mistral_small4_combined.json
+        O->>L: extract Mistral Small 4 (--resume, bibliography_cutoff)
+        L-->>O: mistral_small4_combined.json + .meta.json
     end
 
-    O->>E: merge --embed-merge (Quorum >= 2/3, Cosine >= 0.88)
-    E-->>O: quorum2.json + Konflikt-Review
+    O->>E: merge --embed-merge --spot-check-dropped 30 (Quorum >= 2/3)
+    E-->>O: quorum2.json (Match=Lex/Embed/Hybrid) + quorum2_dropped_ties.{json,md}
     O->>P: verify-rules (ohne --mark-verified)
-    P-->>O: quorum2_verified.json (verified_by_human=false)
+    P-->>O: quorum2_verified.json + _verification_log.json + _removed_report.md
+
+    Note over F,P: Stufe 2 — Human-in-the-Loop & XAI-Kuratierung
+    O->>P: blind-review (optionales n=30 gegen Ankereffekt)
+    P-->>F: blind_review_arbeitsblatt.html + blind_review_ausgefuellt.csv
+    O->>P: workbench (Auto-Seed aus Blind-Review, Bayes-dB-Badges)
+    P-->>F: evidenz_workbench.html (alle Belege, XAI-Einzelstimmen, In-Place-Edit)
+    F->>P: Kuratierung exportieren (evidenz_freigabe.json / .csv)
+    O->>P: apply-workbench (Validierung & KI->Mensch-Diff)
+    P-->>O: quorum2_human_curated.json + _human_audit_log.json
+
+    Note over F,R: Stufe 3 — Formale Analyse, Gegenrechnung & Grafik
+    F->>O: Stufe 3 starten (--use-curated, audit,analyze,cluster,r_bayes,sympy,report_plots)
+    O->>R: audit-corpus + analyze (Python-Bayes, WoE, Robustheitsmatrix)
     O->>E: cluster-check (Lang-Centering -> PCA(10) -> k-Means/HDBSCAN)
-    E-->>O: CLUSTER_CHECK_*.md & CSVs
-    O->>P: blind-review (geschichtetes n=30)
-    P-->>F: blind_review_arbeitsblatt.html
-
-    Note over F,P: Menschliches Gate (symmetrische Adjudikation am Originaltext)
-    F->>R: evaluate_blind_review.R (AC1, Krippendorffs alpha, DF)
-    R-->>F: AUSWERTUNG_BLIND_REVIEW.md & Grafik
-
-    F->>O: Stage 2 starten (verify --mark-verified, audit, analyze, r_bayes, sympy)
-    O->>P: verify-rules --mark-verified
-    P-->>O: quorum2_verified.json (verified_by_human=true)
-    O->>P: audit-corpus (Bias-, Phasen-, Quellen- & Sprach-Audit)
-    O->>R: analyze (Python) + run_analysis.R (MC-Bayes, LOSO)
-    O->>R: sympy_verify.py (50-stellige exakte Parität)
-    R-->>O: Posteriors, WoE (dB), Robustheitsmatrix, run_manifest.json (SHA-256)
+    O->>R: run_analysis.R (MC-Bayes, LOSO) + sympy_verify.py (50-stellige Parität)
+    O->>R: report_plots.py (fig01 bis fig04, 300 DPI)
+    R-->>F: Posteriors, Paritätsnachweis, Publikationsgrafiken, run_manifest.json (SHA-256)
 ```
 
 ---
@@ -206,12 +218,15 @@ classDiagram
         +str project_name
         +str schema_version
         +Literal analysis_mode
+        +Literal iteration_stage
         +str prompt_context
         +List~str~ case_units
         +List~str~ target_case_units
         +List~str~ phases
         +List~str~ target_phases
         +List~str~ process_nodes
+        +List~str~ control_nodes
+        +List~str~ outcome_nodes
         +List~Tuple~ allowed_edges
         +dict coding_rules
         +dict qa_settings
@@ -290,3 +305,4 @@ classDiagram
 3. **Determinismus & Idempotenz:** Alle Extraktionen laufen mit `temperature = 0.0` und `thinking: false`; Dokument-Level-`--resume` und kurze `.chk_<sha1>`-Checkpoints ermöglichen verlustfreie Fortsetzung ohne Windows-`MAX_PATH`-Fehler.
 4. **Provider-Abstraktion:** LLM-Extraktion (`kiconnect`, `openai_compatible`, `nvidia`, `gemini`, `mistral`) und Embeddings (`kiconnect`, `openai_compatible`, `ollama`) sind vollständig austauschbar und durch automatisches `.env`-Laden abgesichert.
 5. **Vollständige Provenance:** `run_study.py` protokolliert Config-Hash, Binaries, Befehle, Laufzeiten und SHA-256-Hashes aller Ausgaben in `run_manifest.json`.
+6. **Durchgehende XAI- & Audit-Transparenz:** Kein stiller Text- oder Entscheidungsverlust — `chunking.py` loggt EN/FR/DE-Bibliographie-Cutoffs (`bibliography_cutoff`), `llm_client.py` erzwingt Begründungen inline (`require_rationale=True`, nachfüllbar via `backfill_rationales.py`), `merge.py` dokumentiert `Match=Lex/Embed/Hybrid` sowie alle verworfenen Patt-/Konfliktfälle (`quorum2_dropped_ties.{json,md}`), `clean.py` protokolliert jeden Ausschluss einzeln (`removed_items` + `_removed_report.md`), und `workbench.py` hält jede menschliche Korrektur als unveränderlichen `Vorher KI → Nachher Mensch`-Diff in `_human_audit_log.json` fest.

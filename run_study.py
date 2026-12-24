@@ -1,14 +1,16 @@
 """run_study.py — Reproduzierbarer, themenunabhaengiger End-to-End-Orchestrierer.
 
 Fuehrt beliebige Teilmengen der kanonischen Pipeline-Schritte in deterministischer
-Reihenfolge aus und schreibt ein vollstaendiges SHA-256-Protokoll (run_manifest.json):
-    dedup -> extract -> merge -> verify -> audit -> analyze -> cluster -> r_bayes -> sympy -> blind_review
+3-Stufen-Reihenfolge aus und schreibt ein vollstaendiges SHA-256-Protokoll (run_manifest.json):
+    Stufe 1 (Extraktion & Bereinigung):  dedup -> extract -> merge -> verify
+    Stufe 2 (Human-in-the-Loop):         blind_review -> workbench -> apply_workbench
+    Stufe 3 (Formale Analyse & Grafik):  audit -> analyze -> cluster -> r_bayes -> sympy -> report_plots
 
 Beispiel (Dry-Run):
     python run_study.py --config config/sahel_study_symmetric.json ^
       --run-dir runs/sahel_final ^
       --corpora 01=runs/sahel_v3/01_peer_reviewed/quorum2.json ^
-      --steps verify,audit,analyze,cluster,r_bayes,blind_review ^
+      --steps verify,blind_review,workbench,apply_workbench,audit,analyze,cluster,r_bayes,report_plots ^
       --dry-run
 """
 from __future__ import annotations
@@ -25,7 +27,21 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-ALL_STEPS = ("dedup", "extract", "merge", "verify", "audit", "analyze", "cluster", "r_bayes", "sympy", "blind_review")
+ALL_STEPS = (
+    "dedup",
+    "extract",
+    "merge",
+    "verify",
+    "blind_review",
+    "workbench",
+    "apply_workbench",
+    "audit",
+    "analyze",
+    "cluster",
+    "r_bayes",
+    "sympy",
+    "report_plots",
+)
 REPO_ROOT = Path(__file__).resolve().parent
 
 
@@ -90,14 +106,18 @@ def main() -> int:
     ap.add_argument("--run-dir", required=True, help="Zielverzeichnis des Laufs")
     ap.add_argument("--corpora", nargs="+", required=True, help="label=pfad Einträge (Quellordner oder JSON je nach Schritt)")
     ap.add_argument("--sources-dir", action="append", default=[], help="Quellordner für dedup-docs / blind-review")
-    ap.add_argument("--steps", default="verify,audit,analyze,cluster,r_bayes,blind_review", help="Kommagetrennte Schrittliste")
+    ap.add_argument("--steps", default="verify,blind_review,workbench,audit,analyze,cluster,r_bayes,report_plots", help="Kommagetrennte Schrittliste")
     ap.add_argument("--alpha", type=float, default=0.7)
     ap.add_argument("--min-coders", type=int, default=2)
+    ap.add_argument("--spot-check-dropped", type=int, default=30, help="Stichprobengröße für ausgefilterte Quorum-Kandidaten (0 = aus)")
     ap.add_argument("--mc-draws", type=int, default=5000)
     ap.add_argument("--embed-merge", action="store_true")
     ap.add_argument("--echo-dedup-threshold", type=float, default=0.0)
     ap.add_argument("--mark-verified", action="store_true")
     ap.add_argument("--exclude-prefix", nargs="*", default=[])
+    ap.add_argument("--workbench-export", default=None, help="Exportierte Workbench-Datei (.json/.csv) für apply_workbench")
+    ap.add_argument("--use-curated", action="store_true", help="Nutzt quorum2_human_curated.json für Stufe 3 (audit/analyze/cluster/r_bayes/sympy)")
+    ap.add_argument("--keep-open", action="store_true", help="Leitet --keep-open an cli.py apply-workbench weiter")
     ap.add_argument("--provider", default="kiconnect")
     ap.add_argument("--delay", type=float, default=None, help="Optionale Pause zwischen API-Anfragen in Sekunden für extract")
     ap.add_argument("--models", nargs="*", default=[], help="Optional label=model Liste für extract")
@@ -179,7 +199,7 @@ def main() -> int:
             if not comb_files:
                 continue
             q2 = cdir / "quorum2.json"
-            cmd = [py_base, cli_py, "--config", str(cfg_path), "merge", "--inputs", *m_args, "--output", str(q2), "--min-coders", str(args.min_coders), "--conflict-policy", "majority", *embed_args]
+            cmd = [py_base, cli_py, "--config", str(cfg_path), "merge", "--inputs", *m_args, "--output", str(q2), "--min-coders", str(args.min_coders), "--conflict-policy", "majority", "--spot-check-dropped", str(max(0, args.spot_check_dropped)), *embed_args]
             if args.embed_merge:
                 cmd.append("--embed-merge")
             plan_cmds.append((f"merge:{lbl}", cmd, [q2]))
@@ -196,36 +216,6 @@ def main() -> int:
                 cmd.append("--mark-verified")
             plan_cmds.append((f"verify:{lbl}", cmd, [out_ver]))
 
-    if "audit" in steps:
-        for lbl, ver_p in verified_inputs:
-            out_aud = run_dir / lbl / "audit_verified.json"
-            plan_cmds.append((f"audit:{lbl}", [py_base, cli_py, "--config", str(cfg_path), "audit-corpus", "--input", str(ver_p), "--output", str(out_aud)], [out_aud]))
-
-    if "analyze" in steps:
-        for lbl, ver_p in verified_inputs:
-            out_rep = run_dir / lbl / "report_verified.json"
-            plan_cmds.append((f"analyze:{lbl}", [py_base, cli_py, "--config", str(cfg_path), "analyze", "--input", str(ver_p), "--alpha", str(args.alpha), "--robustness", "--sensitivity", "--output", str(out_rep)], [out_rep]))
-
-    if "cluster" in steps:
-        c_inputs = [f"{lbl}={ver_p}" for lbl, ver_p in verified_inputs]
-        out_cl = run_dir / "analysis"
-        cmd = [py_ana, cli_py, "--config", str(cfg_path), "cluster-check", "--inputs", *c_inputs, "--output-dir", str(out_cl), "--method", args.cluster_method, "--run-label", run_dir.name, *embed_args]
-        if args.cluster_cache:
-            cmd += ["--cache", str(Path(args.cluster_cache).resolve())]
-        plan_cmds.append(("cluster", cmd, [out_cl / "cluster_check_confounders.csv"]))
-
-    if "r_bayes" in steps and rscript:
-        r_run = str(REPO_ROOT / "r_analysis" / "run_analysis.R")
-        for lbl, ver_p in verified_inputs:
-            out_r = run_dir / lbl / "r_bayes"
-            plan_cmds.append((f"r_bayes:{lbl}", [rscript, r_run, str(cfg_path), str(ver_p), str(out_r), str(args.alpha), str(args.mc_draws)], [out_r / "r_analysis_results.json", out_r / "r_loso.csv"]))
-
-    if "sympy" in steps:
-        parity_csv = run_dir / "analysis" / "parity.csv"
-        if parity_csv.is_file():
-            out_sym = run_dir / "analysis" / "SYMPY_VERIFY.md"
-            plan_cmds.append(("sympy", [py_ana, str(REPO_ROOT / "pipeline" / "sympy_verify.py"), "--config", str(cfg_path), "--run-dir", str(run_dir), "--parity-csv", str(parity_csv), "--out-md", str(out_sym), "--alpha", str(args.alpha)], [out_sym]))
-
     if "blind_review" in steps:
         br_inputs = []
         for lbl, ver_p in verified_inputs:
@@ -238,6 +228,91 @@ def main() -> int:
             br_srcs += ["--sources-dir", s]
         out_br = run_dir / "blind_review"
         plan_cmds.append(("blind_review", [py_base, cli_py, "--config", str(cfg_path), "blind-review", *br_inputs, *br_srcs, "--output-dir", str(out_br), "--sample", str(args.blind_sample)], [out_br / "blind_review_arbeitsblatt.html"]))
+
+    if "workbench" in steps:
+        wb_inputs = []
+        for lbl, ver_p in verified_inputs:
+            wb_inputs += ["--corpus", f"{lbl}={ver_p}"]
+        src_dirs_wb = [str(Path(s).resolve()) for s in args.sources_dir] or [
+            str(p.resolve()) for _, p in corpora if p.is_dir()
+        ]
+        wb_srcs = []
+        for s in src_dirs_wb:
+            wb_srcs += ["--sources-dir", s]
+        out_wb = run_dir / "workbench"
+        wb_cmd = [py_base, cli_py, "--config", str(cfg_path), "workbench", *wb_inputs, *wb_srcs, "--output-dir", str(out_wb), "--alpha", str(args.alpha)]
+        br_csv = run_dir / "blind_review" / "blind_review_ausgefuellt.csv"
+        if br_csv.is_file():
+            wb_cmd += ["--blind-review-csv", str(br_csv)]
+        plan_cmds.append(("workbench", wb_cmd, [out_wb / "evidenz_workbench.html"]))
+
+    use_curated = bool(args.use_curated or "apply_workbench" in steps)
+    curated_inputs = [(lbl, run_dir / lbl / "quorum2_human_curated.json") for lbl, _ in verified_inputs]
+    if "apply_workbench" in steps:
+        wb_export = Path(args.workbench_export).resolve() if args.workbench_export else None
+        if wb_export is None:
+            cand_json = run_dir / "workbench" / "evidenz_freigabe.json"
+            cand_csv = run_dir / "workbench" / "evidenz_workbench_status.csv"
+            wb_export = cand_json if cand_json.is_file() else cand_csv
+        for (lbl, ver_p), (_clbl, cur_p) in zip(verified_inputs, curated_inputs):
+            aw_cmd = [
+                py_base, cli_py, "--config", str(cfg_path), "apply-workbench",
+                "--input", str(ver_p),
+                "--workbench", str(wb_export),
+                "--output", str(cur_p),
+                "--corpus-label", lbl,
+            ]
+            if args.keep_open:
+                aw_cmd.append("--keep-open")
+            plan_cmds.append((f"apply_workbench:{lbl}", aw_cmd, [cur_p]))
+
+    analysis_inputs = curated_inputs if use_curated else verified_inputs
+
+    if "audit" in steps:
+        for lbl, inp_p in analysis_inputs:
+            out_aud = run_dir / lbl / "audit_verified.json"
+            plan_cmds.append((f"audit:{lbl}", [py_base, cli_py, "--config", str(cfg_path), "audit-corpus", "--input", str(inp_p), "--output", str(out_aud)], [out_aud]))
+
+    if "analyze" in steps:
+        for lbl, inp_p in analysis_inputs:
+            out_rep = run_dir / lbl / "report_verified.json"
+            plan_cmds.append((f"analyze:{lbl}", [py_base, cli_py, "--config", str(cfg_path), "analyze", "--input", str(inp_p), "--alpha", str(args.alpha), "--robustness", "--sensitivity", "--output", str(out_rep)], [out_rep]))
+
+    if "cluster" in steps:
+        c_inputs = [f"{lbl}={inp_p}" for lbl, inp_p in analysis_inputs]
+        out_cl = run_dir / "analysis"
+        cmd = [py_ana, cli_py, "--config", str(cfg_path), "cluster-check", "--inputs", *c_inputs, "--output-dir", str(out_cl), "--method", args.cluster_method, "--run-label", run_dir.name, *embed_args]
+        if args.cluster_cache:
+            cmd += ["--cache", str(Path(args.cluster_cache).resolve())]
+        plan_cmds.append(("cluster", cmd, [out_cl / "cluster_check_confounders.csv"]))
+
+    if "r_bayes" in steps and rscript:
+        r_run = str(REPO_ROOT / "r_analysis" / "run_analysis.R")
+        for lbl, inp_p in analysis_inputs:
+            out_r = run_dir / lbl / "r_bayes"
+            plan_cmds.append((f"r_bayes:{lbl}", [rscript, r_run, str(cfg_path), str(inp_p), str(out_r), str(args.alpha), str(args.mc_draws)], [out_r / "r_analysis_results.json", out_r / "r_loso.csv"]))
+
+    if "sympy" in steps:
+        parity_csv = run_dir / "analysis" / "parity.csv"
+        if parity_csv.is_file():
+            out_sym = run_dir / "analysis" / "SYMPY_VERIFY.md"
+            plan_cmds.append(("sympy", [py_ana, str(REPO_ROOT / "pipeline" / "sympy_verify.py"), "--config", str(cfg_path), "--run-dir", str(run_dir), "--parity-csv", str(parity_csv), "--out-md", str(out_sym), "--alpha", str(args.alpha)], [out_sym]))
+
+    if "report_plots" in steps:
+        out_fig = run_dir / "analysis" / "figures"
+        rp_cmd = [
+            py_base, str(REPO_ROOT / "pipeline" / "report_plots.py"),
+            "--config", str(cfg_path),
+            "--run-dir", str(run_dir),
+            "--out-dir", str(out_fig),
+            "--alpha", str(args.alpha),
+        ]
+        plan_cmds.append(("report_plots", rp_cmd, [
+            out_fig / "fig01_cluster_und_validierung.png",
+            out_fig / "fig02_posteriors_und_mc_intervalle.png",
+            out_fig / "fig03_interaktionskorridor_und_kippschwellen.png",
+            out_fig / "fig04_robustheit_und_audit.png",
+        ]))
 
     manifest = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),

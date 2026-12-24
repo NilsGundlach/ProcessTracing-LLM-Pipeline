@@ -9,8 +9,9 @@ _PAGE_MARKER = re.compile(
     r"\*\*\[Originalseite\s+(\d+)\]\*\*(?:\s*\*\(PDF-Seite\s+\d+\)\*)?"
 )
 _BIBLIOGRAPHY_HEADING = re.compile(
-    r"(?im)^\s*(?:#{1,4}\s*)?\*{0,2}"
-    r"(?:references|bibliography|literature cited|disclosure statement|notes on contributor)\b"
+    r"(?im)^\s*(?:#{1,4}\s*)?[\*_]{0,2}"
+    r"(?:references(?:\s+bibliographiques)?|r[eé]f[eé]rences(?:\s+bibliographiques)?|bibliography|bibliographie|literature cited|literaturverzeichnis|quellenverzeichnis|disclosure statement|notes on contributor)"
+    r"(?:[\*_]{1,2}(?=$|\s|:)|\b)"
 )
 
 
@@ -58,12 +59,14 @@ def _split_by_length(text: str, max_chars: int, overlap_chars: int) -> List[str]
     return chunks
 
 
-def _pages_from_markdown(raw_markdown: str) -> List[Tuple[int, str]]:
+def detect_pages_and_cutoff(raw_markdown: str) -> Tuple[List[Tuple[int, str]], dict | None]:
+    """Extrahiert seitenmarkierte Inhalte und dokumentiert einen ggf. angewandten Bibliographie-Cutoff."""
     markers = list(_PAGE_MARKER.finditer(raw_markdown))
     if not markers:
-        return []
+        return [], None
 
-    pages = []
+    pages: List[Tuple[int, str]] = []
+    cutoff_info: dict | None = None
     for index, marker in enumerate(markers):
         page_number = int(marker.group(1))
         end = markers[index + 1].start() if index + 1 < len(markers) else len(raw_markdown)
@@ -72,11 +75,29 @@ def _pages_from_markdown(raw_markdown: str) -> List[Tuple[int, str]]:
             bibliography = _BIBLIOGRAPHY_HEADING.search(page_text)
             if bibliography:
                 before_bibliography = page_text[:bibliography.start()].strip()
-                if len(before_bibliography) >= 200:
+                kept_prefix = len(before_bibliography) >= 200
+                if kept_prefix:
                     pages.append((page_number, before_bibliography))
+                heading_line = bibliography.group(0).strip().splitlines()[0][:120]
+                cutoff_info = {
+                    "page": page_number,
+                    "heading": heading_line,
+                    "total_pages": len(markers),
+                    "pages_dropped": len(markers) - index - (1 if kept_prefix else 0),
+                    "kept_page_prefix": kept_prefix,
+                }
                 break
         pages.append((page_number, page_text))
-    return pages
+    return pages, cutoff_info
+
+
+def inspect_markdown_cutoff(raw_markdown: str) -> dict | None:
+    """Gibt das Bibliographie-Cutoff-Metadatum zurueck (oder None, falls kein Cutoff greift)."""
+    return detect_pages_and_cutoff(raw_markdown)[1]
+
+
+def _pages_from_markdown(raw_markdown: str) -> List[Tuple[int, str]]:
+    return detect_pages_and_cutoff(raw_markdown)[0]
 
 
 def chunk_page_texts(

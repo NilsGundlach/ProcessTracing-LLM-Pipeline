@@ -12,11 +12,14 @@ Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbar
 
 1. **Separation of Concerns (SoC) & Schichtenmodell**
    - `config/`: Externe Projektkonfiguration für Untersuchungseinheiten, Phasen, Prozessgraph, Codierregeln und Bayesianische Annahmen.
-   - `pipeline/`: Generische Python-Module für Konfiguration, Datenmodelle, Markdown-/PDF-Einlesen, Chunking, LLM-Extraktion, Embedding-Dedup/Clustering, Regelbereinigung (`clean.py`), Blind-Review-HTML (`blind_review.py`), QA, Bayes-Auswertung, SymPy-Verifikation und Intercoder-Vergleich.
+   - `pipeline/`: Generische Python-Module für Konfiguration, Datenmodelle, Markdown-/PDF-Einlesen, Chunking (inkl. EN/FR/DE-Bibliographie-Cutoff-Logging), LLM-Extraktion mit Live-XAI-Begründungspflicht, Begründungs-Backfill (`backfill_rationales.py`), Embedding-Dedup/Clustering, Multi-Coder-Merge inkl. `Match`-Provenance & Konflikt-Export (`merge.py`), Regelbereinigung mit Ausschlussprotokoll (`clean.py`), Blind-Review-HTML (`blind_review.py`), interaktive HTML-Evidenz-Workbench & Rückfluss (`workbench.py`), QA, Bayes-Auswertung, SymPy-Verifikation, 300-DPI-Publikationsgrafiken (`report_plots.py`) und Intercoder-Vergleich.
    - `r_analysis/`: Rein generische R-Analyse-Schicht (`bayes_3h.R`, `run_analysis.R`, `intercoder_irr.R`, `evaluate_blind_review.R`).
    - `studies/<projekt>/`: Fallstudienspezifische Auswertungs- und Sensitivitätsskripte (z. B. `studies/sahel_v3/`), strikt getrennt von der allgemeinen Bibliothek.
-   - `run_study.py`: Reproduzierbarer End-to-End-Orchestrierer (`dedup → extract → merge → verify → audit → analyze → cluster → r_bayes → sympy → blind_review`) inkl. `run_manifest.json`.
-   - `tests/`: Automatisierte `unittest`-Suite (`python -m unittest discover -s tests -v`) für Schema-Invarianten, dynamische `enum`-Schemas, Zitat-Checks, Multi-Coder-Merge, Embeddings/Clustering, Regelbereinigung und Bayes-Normierung ($\sum P(M_k) = 1$). GitHub Actions führt die Suite auf Python 3.10/3.13 unter Linux und Windows sowie Ruff-Prüfungen aus.
+   - `run_study.py`: Reproduzierbarer 3-Stufen-Orchestrierer inkl. `run_manifest.json` (SHA-256):
+     - **Stufe 1 (Extraktion & Konsolidierung):** `dedup → extract → merge → verify`
+     - **Stufe 2 (Human-in-the-Loop & XAI):** `blind_review → workbench → apply_workbench`
+     - **Stufe 3 (Formale Analyse & Grafik):** `audit → analyze → cluster → r_bayes → sympy → report_plots`
+   - `tests/`: Automatisierte `unittest`-Suite (`python -m unittest discover -s tests -v`) für Schema-Invarianten, dynamische `enum`-Schemas, Zitat-Checks, Multi-Coder-Merge, Embeddings/Clustering, Regelbereinigung, Workbench-Rückfluss, XAI-Upgrades und Bayes-Normierung ($\sum P(M_k) = 1$). GitHub Actions führt die Suite auf Python 3.10/3.13 unter Linux und Windows sowie Ruff-Prüfungen aus.
 2. **Dependency Inversion (Provider-Abstraktion)**
    - Die Extraktions-CLI unterstützt Gemini (inkl. Gemma), NVIDIA NIM, Mistral sowie OpenAI-kompatible Hochschul-/Gateway-APIs (`kiconnect`, `openai_compatible`) mit dynamischen JSON-Schema-`enum`s, Retry-/Backoff-Verhalten (429/503/Timeouts) und lokalem PDF-Textimport via `pypdf`.
 3. **Reproduzierbarkeit & Provenance**
@@ -29,17 +32,20 @@ Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbar
 | Modul | Aufgabe |
 | :--- | :--- |
 | `pipeline/config_loader.py`, `pipeline/models.py` | Projektkonfiguration und Evidenzschema validieren |
-| `pipeline/source_reader.py`, `pipeline/chunking.py` | Markdown und durchsuchbare PDFs einlesen und in Text-Chunks zerlegen |
+| `pipeline/source_reader.py`, `pipeline/chunking.py` | Markdown und durchsuchbare PDFs einlesen, seitenbasiert chunken und EN/FR/DE-Bibliographie-Cutoff ab Dokumenthälfte protokollieren (`bibliography_cutoff` in `.meta.json` & Review-MD) |
 | `pipeline/embeddings.py` | Provider-agnostische Embeddings (Standard: KI:connect `inferenz-qwen3-embedding-8b`, 4096d; Ollama `embeddinggemma-2:440m` als Offline-Fallback) |
 | `pipeline/dedup_docs.py` | Stufe-1 Dokument-Deduplizierung inkl. Cross-Language FR↔EN-Erkennung (`cli.py dedup-docs`) |
-| `pipeline/llm_client.py`, `pipeline/extraction.py` | Chunkweise LLM-Extraktion (Non-Reasoning, Streaming, `.chk_<sha1>`-Checkpoints) |
-| `pipeline/merge.py` | Multi-Coder-Konsolidierung (Token-Overlap, optional `--embed-merge`, `--min-coders`-Quorum, `--conflict-policy`) |
-| `pipeline/clean.py` | Deterministische, config-gesteuerte Regelbereinigung (`cli.py verify-rules`, `regex_exclusion_rules`, optional Echo-Dedup) |
+| `pipeline/llm_client.py`, `pipeline/extraction.py` | Chunkweise LLM-Extraktion (Non-Reasoning, Streaming, `.chk_<sha1>`-Checkpoints) inkl. Live-XAI-Begründungspflicht (`require_rationale=True`, `missing_rationale_count`) |
+| `pipeline/backfill_rationales.py` | Provider-agnostisches Nachfüllen fehlender XAI-Textbegründungen (`ambiguity_note`) ohne Klassifikationsmutation (`kiconnect`, `openai_compatible`, `nvidia`, `mistral`, `gemini`) |
+| `pipeline/merge.py` | Multi-Coder-Konsolidierung (Token-Overlap, optional `--embed-merge`, `--min-coders`-Quorum, `--conflict-policy`), `Match=Lex/Embed/Hybrid`-Provenance, Export aller Option-A-Pattfälle (`quorum2_dropped_ties.{json,md}`) und Gegenbeleg-priorisierter Spotcheck (`--spot-check-dropped`) |
+| `pipeline/clean.py` | Deterministische, config-gesteuerte Regelbereinigung (`cli.py verify-rules`, `regex_exclusion_rules`, optional Echo-Dedup) mit Einzelprotokollierung aller Ausschlüsse (`removed_items` inkl. `cos=` in `_verification_log.json` + `_removed_report.md`) |
 | `pipeline/qa_checks.py`, `pipeline/audit.py` | Zitat-/Sekundärzitat-Hinweise, Korpus-Audit (Phasen, Konzentration, Inflation, Sprach-Confounding) |
+| `pipeline/blind_review.py` | Zweistufiges, interaktives HTML-Blind-Review-Arbeitsblatt für geschichtete Stichproben (`cli.py blind-review`) |
+| `pipeline/workbench.py` | Interaktive HTML-Evidenz-Workbench über *alle* Belege (Konzeptbaum-Navigator, Suche, 13 Filter, deterministische Bayes-`dB`-Gewichte, `Match`-Badges, In-Place-Modifikation mit Diff-Audit-Trail) und validierter Rückfluss (`cli.py workbench`, `cli.py apply-workbench` → `quorum2_human_curated.json` + `_human_audit_log.json`) |
 | `pipeline/cluster_check.py` | Stufe-3 unüberwachter Cluster-Gegencheck (Spherical k-Means, PCA + HDBSCAN, Confounder-NMI, c-TF-IDF) |
 | `pipeline/bayes_3h.py` | Konfigurierbares Bayes-Update mit studienweitem Pooling, WoE (dB), Alpha-/Gamma-/Prior-Sensitivität und abdeckungsgebundenen Abwesenheitstests; deskriptiver Modus ohne Posterior |
 | `pipeline/sympy_verify.py` | Exakte 50-stellige symbolische Kontrollrechnung gegen Python und R |
-| `pipeline/blind_review.py` | Zweistufiges, interaktives HTML-Blind-Review-Arbeitsblatt (`cli.py blind-review`) |
+| `pipeline/report_plots.py` | Vier datengetriebene 300-DPI-Publikationsgrafiken aus einem abgeschlossenen Lauf (`fig01`–`fig04`) |
 | `pipeline/intercoder.py` | Kanten-Jaccard sowie exakte, teilweise und widersprüchliche Richtungsübereinstimmung vergleichen |
 | `pipeline/codebook.py` | Automatische Generierung projektspezifischer Codebücher (`cli.py codebook`) aus Config & Quellenmanifest |
 
@@ -49,12 +55,12 @@ Themenunabhängige, modular aufgebaute Pipeline für **reliables, reproduzierbar
 # Kern-Abhängigkeiten (Extraktion, Merge, Bereinigung, Bayes, Blind-Review)
 python -m pip install -r requirements.txt
 
-# Optionaler Analyse-Stack (cluster-check mit scikit-learn, SymPy-Verifikation)
+# Optionaler Analyse- & Grafik-Stack (cluster-check mit scikit-learn, SymPy-Verifikation, report_plots mit matplotlib)
 python -m pip install -r requirements-analysis.txt
 
-# Config prüfen & End-to-End-Lauf im Dry-Run testen
+# Config prüfen & 3-Stufen-End-to-End-Lauf im Dry-Run testen
 python cli.py --config config/sahel_final.json validate-config
-python run_study.py --config config/sahel_final.json --run-dir runs/mein_lauf --corpora c1=sources --steps extract,merge,verify,audit,analyze,cluster,r_bayes,blind_review --dry-run
+python run_study.py --config config/sahel_final.json --run-dir runs/mein_lauf --corpora c1=sources --steps dedup,extract,merge,verify,blind_review,workbench,apply_workbench,audit,analyze,cluster,r_bayes,sympy,report_plots --dry-run
 ```
 
 ## Referenzbeispiel

@@ -1,16 +1,22 @@
 # Nutzeranleitung: Policy Tracing von Rohtext bis Auswertung
 
-## Ablauf im Überblick
+## Ablauf im Überblick (3-Stufen-Architektur)
 
+**Stufe 1 — Vorverarbeitung, Extraktion & Konsolidierung**
 1. Forschungsfrage, Hypothesen und Prozessmodell festlegen.
 2. Projekt-Config erstellen und mit `validate-config` prüfen.
-3. Optional: Quellenbestand vorab per `dedup-docs` (lokale Ollama-Embeddings, inkl. FR↔EN) auf Dubletten prüfen.
-4. Markdown oder durchsuchbare PDFs mit einem oder mehreren LLMs in Evidenzkandidaten umwandeln (`extract`).
-5. Mehrere Modellläufe mit `merge` (optional `--embed-merge`, `--min-coders`) konsolidieren.
-6. Kandidaten deterministisch vorbereinigen (`verify-rules`, Sicherheitsriegel `--mark-verified` standardmäßig aus) und per `audit-corpus` prüfen.
-7. Stichprobe über das zweistufige HTML-Blind-Review (`blind-review` + `r_analysis/evaluate_blind_review.R`) symmetrisch adjudizieren und freigeben.
-8. Verifizierte JSON-Datei Bayesianisch auswerten (`analyze` / `r_analysis/run_analysis.R`), mit `cluster-check` gegenprüfen und optional mit `pipeline/sympy_verify.py` exakt verifizieren.
-9. Alle gewünschten Schritte reproduzierbar über **`run_study.py`** orchestrieren (inkl. SHA-256-Protokoll `run_manifest.json`).
+3. Optional: Quellenbestand vorab per `dedup-docs` (Standard: KI:connect `inferenz-qwen3-embedding-8b`, offline: Ollama, inkl. FR↔EN) auf Dubletten prüfen.
+4. Markdown oder durchsuchbare PDFs mit einem oder mehreren LLMs in Evidenzkandidaten umwandeln (`extract`, inkl. Bibliographie-Cutoff-Logging und Live-XAI-Begründungspflicht).
+5. Mehrere Modellläufe mit `merge` (optional `--embed-merge`, `--min-coders`, `--spot-check-dropped`) konsolidieren (`quorum2.json`, `quorum2_dropped_ties.{json,md}`).
+6. Kandidaten deterministisch vorbereinigen (`verify-rules`, Sicherheitsriegel `--mark-verified` standardmäßig aus → erzeugt `quorum2_verified.json`, `_verification_log.json` und `_removed_report.md`).
+
+**Stufe 2 — Human-in-the-Loop & XAI-Kuratierung**
+7. Optional: Stichprobe über das zweistufige HTML-Blind-Review (`blind-review` + `r_analysis/evaluate_blind_review.R`) gegen Ankereffekte blind adjudizieren (dient zugleich als Auto-Seed).
+8. Alle verifizierten Belege in der interaktiven **HTML-Evidenz-Workbench** (`workbench`) prüfen, filtern, ggf. mit Begründung in-place modifizieren und über `apply-workbench` validiert samt Audit-Trail in `quorum2_human_curated.json` + `_human_audit_log.json` überführen.
+
+**Stufe 3 — Formale Analyse, Gegenrechnung & Grafik**
+9. Kuratierte (oder bewusst freigegebene) Evidenzdaten prüfen (`audit-corpus`), Bayesianisch auswerten (`analyze` / `r_analysis/run_analysis.R`), mit `cluster-check` gegenprüfen, optional 50-stellig mit `pipeline/sympy_verify.py` verifizieren und vier 300-DPI-Publikationsgrafiken mit `pipeline/report_plots.py` erzeugen.
+10. Alle gewünschten Schritte reproduzierbar über **`run_study.py`** orchestrieren (inkl. SHA-256-Protokoll `run_manifest.json`).
 
 Die Rohtext-Extraktion erstellt **Kandidaten**, keine fertigen Forschungsergebnisse. Ein Mensch muss Zitate, Fundstellen, Codierung und Kontext prüfen, bevor Belege in die Bayes-Auswertung eingehen.
 
@@ -38,7 +44,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-`requirements.txt` enthält bereits `pydantic`, `pypdf`, `python-dotenv`, `google-genai` und `numpy`. Für den erweiterten Analyse-Stack (`cluster-check` mit `scikit-learn` sowie exakte Kontrollrechnungen mit `sympy`) installieren Sie zusätzlich:
+`requirements.txt` enthält bereits `pydantic`, `pypdf`, `python-dotenv`, `google-genai` und `numpy`. Für den erweiterten Analyse- und Grafik-Stack (`cluster-check` mit `scikit-learn`, exakte Kontrollrechnungen mit `sympy` sowie die vier 300-DPI-Publikationsgrafiken in `pipeline/report_plots.py` mit `matplotlib`) installieren Sie zusätzlich:
 
 ```powershell
 python -m pip install -r requirements-analysis.txt
@@ -174,9 +180,11 @@ Die extrahierten Chunks werden an den gewählten Provider übertragen. Die CLI u
 Der Lauf erzeugt:
 
 - die angegebene Kandidaten-JSON,
-- eine Metadaten-Datei mit `.meta.json`-Endung (zum Beispiel `study_candidates.meta.json`) mit SHA-256-Hashes von Quelle und Config sowie Provider, Modell, `source_id`, Prompt-Version und Erstellungszeit,
-- eine Review-Datei mit `_review.md` vor der Dateiendung, zum Beispiel `study_candidates_review.md`,
+- eine Metadaten-Datei mit `.meta.json`-Endung (zum Beispiel `study_candidates.meta.json`) mit SHA-256-Hashes von Quelle und Config, Provider, Modell, `source_id`, Prompt-Version, `bibliography_cutoff` (erkanntes EN/FR/DE-Literaturverzeichnis ab der zweiten Dokumenthälfte), `missing_rationale_count` sowie Erstellungszeit,
+- eine Review-Datei mit `_review.md` vor der Dateiendung, zum Beispiel `study_candidates_review.md` (inkl. protokolliertem Bibliographie-Cutoff),
 - einen Checkpoint-Ordner neben der Ausgabe.
+
+**XAI-Begründungspflicht:** `extract_with_retry(..., require_rationale=True)` in `pipeline/llm_client.py` fordert fehlende oder Platzhalter-Begründungen (`ambiguity_note`) bereits während der laufenden Extraktion automatisch inline nach. Für ältere Bestandsdateien ohne vollständige Begründungen steht das separate Nachfüll-Skript `pipeline/backfill_rationales.py` bereit (mutiert ausschließlich leere `ambiguity_note`-Felder und lässt Klassifikationen, Kanten, Testtypen und Zitate unverändert).
 
 Bei längeren Dateien können Sie mit `--resume` gültige Chunks wiederverwenden. Stimmen Chunk, Config, Provider, Modell oder Prompt-Version nicht mit dem Checkpoint überein, wird der Chunk neu verarbeitet. Fehlgeschlagene Chunks werden im Review-Bericht aufgeführt; ein Lauf mit Fehlern endet mit Exit-Code 3 und behält die Checkpoints zur Fortsetzung. Nach vollständigem Erfolg werden Checkpoints standardmäßig entfernt; `--keep-checkpoints` erhält sie ausdrücklich. Die Kandidaten-JSON enthält einen Analyse-Fingerprint und den SHA-256-Hash der Quelle.
 
@@ -213,11 +221,13 @@ python cli.py --config config\mein_projekt.json verify-rules `
   --echo-dedup-threshold 0.0
 ```
 
-Aus Sicherheitsgründen bleibt `verified_by_human` dabei standardmäßig **`false`**; erst das explizite Flag `--mark-verified` setzt es auf `true`. Zusätzlich wird `*_verification_log.json` mit allen entfernten Kategorien und Beispielen erzeugt.
+Aus Sicherheitsgründen bleibt `verified_by_human` dabei standardmäßig **`false`**; erst das explizite Flag `--mark-verified` setzt es auf `true`. Zusätzlich erzeugt `verify-rules`:
+- **`*_verification_log.json`** mit Zusammenfassung, Beispielen und vollständiger Einzelliste `removed_items` (jeder ausgeschlossene Beleg inkl. Regelname, Zitat, Begründung und ggf. exaktem `cos=`-Wert bei Echo-Deduplizierung),
+- **`*_removed_report.md`** als menschenlesbaren False-Positive-Prüfbericht über alle Ausschlüsse.
 
 ### Zweistufiges HTML-Blind-Review (`blind-review`)
 
-Als Standard-Workflow für die menschliche Prüfung einer geschichteten Stichprobe (Standard `n = 30`) erzeugt `blind-review` ein interaktives HTML-Arbeitsblatt mit direkten Quell-Links sowie Bogen- und Schlüssel-CSVs:
+Als optionaler Schritt gegen Ankereffekte erzeugt `blind-review` ein interaktives HTML-Arbeitsblatt für eine geschichtete Stichprobe (Standard `n = 30`) mit direkten Quell-Links sowie Bogen- und Schlüssel-CSVs:
 
 ```powershell
 python cli.py --config config\mein_projekt.json blind-review `
@@ -232,6 +242,38 @@ Die Auswertung des ausgefüllten CSV-Bogens erfolgt symmetrisch in R:
 ```powershell
 Rscript r_analysis/evaluate_blind_review.R runs\blind_review\blind_review_ausgefuellt.csv runs\mein_lauf runs\blind_review
 ```
+
+### Vollständige Kuratierung & Modifikation: HTML-Evidenz-Workbench (`workbench` & `apply-workbench`)
+
+Die Workbench (`pipeline/workbench.py`) verlegt die finale menschliche Prüfung **vor Stufe 3** und bündelt *alle* verifizierten Belege über beliebig viele Korpora hinweg in einer einzigen interaktiven, durchsuch- und editierbaren HTML-Datei:
+
+```powershell
+python cli.py --config config\mein_projekt.json workbench `
+  --corpus c1=runs\mein_lauf\c1\quorum2_verified.json `
+  --sources-dir sources `
+  --blind-review-csv runs\mein_lauf\blind_review\blind_review_ausgefuellt.csv `
+  --output-dir runs\mein_lauf\workbench `
+  --alpha 0.7
+```
+
+**Kernfunktionen:**
+- **Transparenz & Navigation:** Konzeptbaum-Navigator (`allowed_edges`, `control_nodes`, `outcome_nodes`), Volltextsuche mit Hervorhebung, 13 Filter (u. a. Modifikation, Cluster-Match, Konsens/Abweichung), 8 Sortiermodi (u. a. Konzeptbaum-Kette und `Bayes-Gewicht |dB|`), lokale Auto-Speicherung.
+- **XAI-Anzeige je Beleg:** Alle Einzelmodell-Stimmen und -Begründungen in eigenen Absätzen, `Match`-Herkunfts-Badge (`Lex` / `Embed(...)` / `Hybrid(...)`), deterministisches Bayes-Gewicht (`dB`, Studien-Decay $\alpha \cdot \gamma^r$) sowie direkte PDF- (`#page=N`) und Markdown-Links.
+- **In-Place-Modifikation & Audit-Trail:** 8 Felder editierbar (`region`, `phase`, `kante`, `richtung`, `testtyp`, `quelle`, `page`, `zitat`) mit unveränderlicher Diff-Box (`Vorher KI → Nachher Mensch`), Änderungsbegründung und Wiederherstellung der KI-Ausgangswerte.
+- **Exporte:** Erweiterte CSV, JSON-Freigabe (`evidenz_freigabe.json`), Änderungsprotokoll (`.md`) und Markdown-Exzerpt.
+
+Anschließend übernimmt `apply-workbench` den exportierten Status (`evidenz_freigabe.json` oder `.csv`) deterministisch, validiert alle manuellen Korrekturen gegen die Projekt-Config, taggt die Änderungen in `ambiguity_note` und schreibt ein eigenes Audit-Log (`*_human_audit_log.json`):
+
+```powershell
+python cli.py --config config\mein_projekt.json apply-workbench `
+  --input runs\mein_lauf\c1\quorum2_verified.json `
+  --workbench runs\mein_lauf\workbench\evidenz_freigabe.json `
+  --output runs\mein_lauf\c1\quorum2_human_curated.json `
+  --corpus-label c1 `
+  --keep-open
+```
+
+Ohne `--keep-open` werden nur ausdrücklich freigegebene Belege in die kuratierte Datei übernommen; mit `--keep-open` bleiben offene/zurückgestellte Belege mit `verified_by_human: false` enthalten (und werden von Python/R-Bayes weiterhin ausgeschlossen).
 
 Bei Extraktionsfehlern oder auffälligen Zitaten korrigieren Sie zuerst Quelle, Config oder Prompt-Annahmen und führen Sie den Lauf gegebenenfalls mit `--resume` erneut aus.
 
@@ -301,7 +343,9 @@ python cli.py --config config\mein_projekt.json merge `
   --embed-threshold 0.88
 ```
 
-Mit `--embed-merge` aktiviert `merge` optionales **Hybrid-Matching** (Token-Overlap **oder** Embedding-Cosine ≥ `--embed-threshold` innerhalb derselben Quelle; Standard: `--embed-provider kiconnect`), sodass auch leicht paraphrasierte Zitate zwischen verschiedenen Modellen zusammengeführt werden. Mit `--conflict-policy majority` wird bei Modell-Dissens (z. B. abweichender Phase oder Untersuchungseinheit) genau 1 Mehrheitskandidat pro Zitat-Cluster ausgegeben (Standard: `all` gibt alle Varianten aus), während alle abweichenden Codierungen in der Review-Datei erhalten bleiben. Mit `--spot-check-dropped N` wird zusätzlich eine deterministische Stichprobe (`*_dropped_spotcheck.md`, Gegenbelege priorisiert) der per Quorum ausgefilterten `1/N`-Kandidaten erzeugt.
+Mit `--embed-merge` aktiviert `merge` optionales **Hybrid-Matching** (Token-Overlap **oder** Embedding-Cosine ≥ `--embed-threshold` innerhalb derselben Quelle; Standard: `--embed-provider kiconnect`), sodass auch leicht paraphrasierte Zitate zwischen verschiedenen Modellen zusammengeführt werden. Jedes Cluster protokolliert die Herkunft des Matches direkt in `ambiguity_note` (`Match=Lex`, `Match=Embed(0.xx)` oder `Match=Hybrid(...)`). Mit `--conflict-policy majority` wird bei Modell-Dissens (z. B. abweichender Phase oder Untersuchungseinheit) genau 1 Mehrheitskandidat pro Zitat-Cluster ausgegeben (Standard: `all` gibt alle Varianten aus), während alle abweichenden Codierungen in der Review-Datei erhalten bleiben.
+
+Darüber hinaus exportiert `merge` automatisch **alle** per symmetrischem Option-A-Quorum verworfenen Patt-/Konfliktfälle als **`*_dropped_ties.json`** und **`*_dropped_ties.md`** (inkl. `tie_type`, konkurrierenden Paaren, Zitat, `Match`-Typ sowie allen Einzelstimmen und Begründungen). Mit `--spot-check-dropped N` wird zusätzlich eine deterministische Stichprobe (`*_dropped_spotcheck.md`, Gegenbelege priorisiert) der per Quorum ausgefilterten `1/N`-Kandidaten erzeugt.
 
 ## 8. Projekt-Codebuch automatisch erzeugen (`codebook`)
 
@@ -344,22 +388,40 @@ Für eine exakte 50-stellige symbolische Gegenrechnung gegen Python und R (benö
 python pipeline/sympy_verify.py --config config\mein_projekt.json --run-dir runs\mein_lauf --parity-csv runs\mein_lauf\analysis\parity.csv --out-md runs\mein_lauf\analysis\SYMPY_VERIFY.md --alpha 0.7
 ```
 
-## 11. End-to-End-Orchestrierung mit `run_study.py`
-
-`run_study.py` führt beliebige Teilmengen der kanonischen Schrittfolge in fester Reihenfolge aus (`dedup → extract → merge → verify → audit → analyze → cluster → r_bayes → sympy → blind_review`) und schreibt ein SHA-256-Protokoll (`run_manifest.json`):
+Für vier datengetriebene 300-DPI-Publikationsgrafiken aus einem abgeschlossenen Lauf (benötigt `matplotlib`):
 
 ```powershell
+python pipeline/report_plots.py --config config\mein_projekt.json --run-dir runs\mein_lauf --out-dir runs\mein_lauf\analysis\figures --alpha 0.7
+```
+
+Erzeugt werden `fig01_cluster_und_validierung.png`, `fig02_posteriors_und_mc_intervalle.png`, `fig03_interaktionskorridor_und_kippschwellen.png` und `fig04_robustheit_und_audit.png`.
+
+## 11. End-to-End-Orchestrierung mit `run_study.py`
+
+`run_study.py` führt beliebige Teilmengen der **13 kanonischen Schritte** in fester 3-Stufen-Reihenfolge aus (`dedup → extract → merge → verify → blind_review → workbench → apply_workbench → audit → analyze → cluster → r_bayes → sympy → report_plots`) und schreibt ein SHA-256-Protokoll (`run_manifest.json`):
+
+```powershell
+# Stufe 1 + 2 vorbereiten (Dry-Run)
 python run_study.py `
   --config config\sahel_final.json `
   --run-dir runs\mein_lauf `
   --corpora c1=sources `
-  --steps extract,merge,verify,audit,analyze,cluster,r_bayes,blind_review `
+  --steps dedup,extract,merge,verify,blind_review,workbench `
   --provider kiconnect `
   --models "qwen38s=Qwen38.S" "openai_oss=Open AI OSS kreativ student" "mistral_small4=inferenz-mistral-small-4-119b" `
-  --embed-merge --echo-dedup-threshold 0.0 --delay 1.0 --blind-sample 30 --dry-run
+  --embed-merge --spot-check-dropped 30 --echo-dedup-threshold 0.0 --delay 1.0 --blind-sample 30 --dry-run
+
+# Stufe 2b + 3 nach Export aus der HTML-Workbench (Dry-Run)
+python run_study.py `
+  --config config\sahel_final.json `
+  --run-dir runs\mein_lauf `
+  --corpora c1=sources `
+  --steps apply_workbench,audit,analyze,cluster,r_bayes,sympy,report_plots `
+  --workbench-export runs\mein_lauf\workbench\evidenz_freigabe.json `
+  --use-curated --keep-open --alpha 0.7 --dry-run
 ```
 
-Entfernen Sie `--dry-run`, um den Lauf real auszuführen. Ohne `--mark-verified` belässt `verify` `verified_by_human` auf `false` (zwecks zweistufiger Prüfung: zuerst `extract,merge,verify,audit,cluster,blind_review`, nach Adjudikation `verify,audit,analyze,r_bayes --mark-verified`).
+Entfernen Sie `--dry-run`, um den Lauf real auszuführen. Wichtige Steuerflags für den Human-in-the-Loop-Übergang sind `--spot-check-dropped N` (Standard `30`), `--workbench-export <pfad>` (explizite JSON-/CSV-Freigabe), `--keep-open` (behält offene Belege mit `verified_by_human=false`) und `--use-curated` (nutzt `quorum2_human_curated.json` in Stufe 3; bei enthaltenem `apply_workbench` automatisch aktiv). Ohne `--mark-verified` belässt `verify` `verified_by_human` auf `false`.
 
 ## Grenzen und Checkliste
 

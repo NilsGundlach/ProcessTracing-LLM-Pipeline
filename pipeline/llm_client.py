@@ -1,5 +1,6 @@
 """Provider-agnostischer LLM-Client mit Streaming, Non-Reasoning und Rate-Limit-Backoff."""
 
+import http.client
 import json
 import logging
 import os
@@ -7,6 +8,7 @@ import time
 import urllib.error
 import urllib.request
 
+from pipeline.backfill_rationales import complete_missing_rationales_inline, has_valid_xai_rationale
 from pipeline.config_loader import PipelineConfig
 from pipeline.models import CaseExtractionBatch, ProcessEvidence
 
@@ -26,10 +28,24 @@ def build_json_schema_from_config(cfg: PipelineConfig) -> dict:
         "test_type": test_types,
         "mechanism_direction": directions,
     }
-    props = schema.get("$defs", {}).get("ProcessEvidence", {}).get("properties", {})
+    pe_def = schema.get("$defs", {}).get("ProcessEvidence", {})
+    props = pe_def.get("properties", {})
     for field_name, allowed in enum_map.items():
         if field_name in props and allowed:
             props[field_name]["enum"] = allowed
+    if "ambiguity_note" in props:
+        props["ambiguity_note"] = {
+            "type": "string",
+            "minLength": 20,
+            "description": (
+                "Pflichtfeld (XAI-Begründung, 1-2 kurze Sätze): Begründe knapp direkt am Zitat, "
+                "warum genau diese Untersuchungseinheit, Zeitphase, Kausalkante, Richtung und "
+                "dieser Testtyp gewählt wurden (ggf. inkl. verbleibender Zweifel). Niemals leer oder null."
+            ),
+        }
+        req_list = pe_def.setdefault("required", [])
+        if "ambiguity_note" not in req_list:
+            req_list.append("ambiguity_note")
     req_flags = cfg.coding_rules.get("required_flags", [])
     if "rule_flags" in props and req_flags:
         props["rule_flags"]["properties"] = {
@@ -120,7 +136,10 @@ def build_prompt_from_config(cfg: PipelineConfig, text_excerpt: str, source_docu
         "   - Belegt ein Absatz oder eine Aufzählung mehrere unterschiedliche Kausalkanten, Einheiten oder Phasen, extrahiere jeden eigenständigen Beleg.\n"
         "   - Bündele jedoch mehrere Sätze, die im selben Absatz denselben Mechanismus für dieselbe Einheit und Phase nur wiederholen oder ausführen, zu EINEM zusammenhängenden Beleg.\n"
         "   - Ignoriere reine Literaturüberblicke, Theorie-Referate oder Forschungsstand-Zusammenfassungen ohne eigenen empirischen Prozessbezug.\n"
-        "8. Setze verified_by_human immer auf false.\n\n"
+        "8. Setze verified_by_human immer auf false.\n"
+        "9. XAI-Begründungspflicht: Fülle 'ambiguity_note' für JEDEN extrahierten Beleg "
+        "(auch bei eindeutigen Fällen!) mit 1–2 prägnanten Sätzen aus, die Untersuchungseinheit, "
+        "Zeitphase, Kausalkante, Richtung und Testtyp direkt am Zitat begründen – niemals null oder leer lassen.\n\n"
         f"Quelle: {source_document}\nText:\n{text_excerpt}"
     )
 
@@ -145,6 +164,12 @@ def _validate_items_individually(cleaned_json: str, source_document: str, cfg: P
         raise ValueError(f"Ungültiges JSON in Modellantwort: {exc.msg}") from exc
     if not isinstance(raw_obj, dict):
         raise TypeError("Ungültiges CaseExtractionBatch-JSON: Antwort muss ein JSON-Objekt sein.")
+    if not raw_obj:
+        _LOGGER.warning(
+            "Leeres JSON-Objekt '{}' bei '%s'; als 0 Evidenzkandidaten interpretiert.",
+            source_document,
+        )
+        return CaseExtractionBatch(source_document=source_document, evidences=[])
     try:
         batch = CaseExtractionBatch.model_validate_json(cleaned_json)
         valid = []
@@ -183,7 +208,7 @@ def _call_openai_compatible(
     no_thinking: bool = True,
     use_response_format: bool = True,
     max_tokens: int = 8192,
-    timeout: int = 120,
+    timeout: int = 240,
     chat_template_kwargs: dict | None = None,
 ) -> CaseExtractionBatch:
     schema_str = json.dumps(build_json_schema_from_config(cfg), ensure_ascii=False)
@@ -234,6 +259,34 @@ def _call_openai_compatible(
     return _validate_items_individually(content or "", source_document, cfg)
 
 
+def _ensure_batch_rationales(
+    cfg: PipelineConfig,
+    batch: CaseExtractionBatch,
+    provider: str,
+    model: str | None,
+    source_document: str,
+    require_rationale: bool,
+) -> CaseExtractionBatch:
+    if not require_rationale or not batch.evidences:
+        return batch
+    missing_before = sum(1 for ev in batch.evidences if not has_valid_xai_rationale(ev.ambiguity_note))
+    if missing_before == 0:
+        return batch
+    filled = complete_missing_rationales_inline(cfg, batch.evidences, provider=provider, model=model)
+    missing_after = sum(1 for ev in batch.evidences if not has_valid_xai_rationale(ev.ambiguity_note))
+    if missing_after > 0:
+        _LOGGER.warning(
+            "XAI-Begründung fehlt noch bei %d/%d Beleg(en) in '%s' (%s/%s, nachgefüllt: %d).",
+            missing_after,
+            len(batch.evidences),
+            source_document,
+            provider,
+            model or "default",
+            filled,
+        )
+    return batch
+
+
 def extract_with_retry(
     cfg: PipelineConfig,
     text_excerpt: str,
@@ -241,6 +294,7 @@ def extract_with_retry(
     provider: str = "nvidia",
     model: str | None = None,
     max_retries: int = 5,
+    require_rationale: bool = True,
 ) -> CaseExtractionBatch:
     """Führt Extraktion mit Retry-After-Backoff über den gewählten Provider aus."""
     prompt = build_prompt_from_config(cfg, text_excerpt, source_document)
@@ -260,26 +314,30 @@ def extract_with_retry(
                         response_schema=_strip_additional_properties(build_json_schema_from_config(cfg)),
                     ),
                 )
-                return _validate_items_individually(resp.text, source_document, cfg)
+                batch = _validate_items_individually(resp.text, source_document, cfg)
+                return _ensure_batch_rationales(cfg, batch, provider, m, source_document, require_rationale)
             if provider == "nvidia":
                 key = os.environ.get("NVIDIA_API_KEY", "")
                 if not key:
                     raise RuntimeError("NVIDIA_API_KEY nicht gesetzt.")
                 m = model or cfg.provider_defaults["nvidia"]["model"]
-                return _call_openai_compatible(
+                batch = _call_openai_compatible(
                     prompt, source_document, cfg,
                     "https://integrate.api.nvidia.com/v1/chat/completions",
                     key, m, stream=True, no_thinking=True, use_response_format=False,
                 )
+                return _ensure_batch_rationales(cfg, batch, provider, m, source_document, require_rationale)
             if provider == "mistral":
                 key = os.environ.get("MISTRAL_API_KEY", "")
                 if not key:
                     raise RuntimeError("MISTRAL_API_KEY nicht gesetzt.")
-                return _call_openai_compatible(
+                m = model or "mistral-small-latest"
+                batch = _call_openai_compatible(
                     prompt, source_document, cfg,
                     "https://api.mistral.ai/v1/chat/completions",
-                    key, model or "mistral-small-latest", stream=False, no_thinking=False,
+                    key, m, stream=False, no_thinking=False,
                 )
+                return _ensure_batch_rationales(cfg, batch, provider, m, source_document, require_rationale)
             p_cfg = cfg.provider_defaults.get(provider, {})
             if provider in ("kiconnect", "openai_compatible") or (isinstance(p_cfg, dict) and p_cfg.get("base_url")):
                 if provider == "kiconnect":
@@ -302,10 +360,11 @@ def extract_with_retry(
                 if not endpoint.endswith("/chat/completions"):
                     endpoint = f"{endpoint}/chat/completions"
                 is_qwen = "qwen" in chosen_model.lower()
+                is_mistral = "mistral" in chosen_model.lower()
                 template_kwargs = p_cfg.get("chat_template_kwargs")
                 if template_kwargs is None and is_qwen:
                     template_kwargs = {"enable_thinking": False}
-                return _call_openai_compatible(
+                batch = _call_openai_compatible(
                     prompt,
                     source_document,
                     cfg,
@@ -313,10 +372,11 @@ def extract_with_retry(
                     key,
                     chosen_model,
                     stream=bool(p_cfg.get("stream", is_qwen)),
-                    no_thinking=bool(p_cfg.get("thinking") is False),
+                    no_thinking=bool(p_cfg.get("thinking") is False and not is_mistral),
                     use_response_format=bool(p_cfg.get("use_response_format", not is_qwen)),
                     chat_template_kwargs=template_kwargs,
                 )
+                return _ensure_batch_rationales(cfg, batch, provider, chosen_model, source_document, require_rationale)
             raise ValueError(f"Unbekannter Provider: {provider}")
         except urllib.error.HTTPError as exc:
             if exc.code in (429, 502, 503, 504) and attempt < max_retries:
@@ -325,9 +385,24 @@ def extract_with_retry(
                 time.sleep(wait_s)
                 continue
             raise
-        except (urllib.error.URLError, TimeoutError):
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException):
             if attempt < max_retries:
                 time.sleep(min(60, 8 * (2 ** attempt)))
+                continue
+            raise
+        except (ValueError, TypeError) as exc:
+            msg = str(exc)
+            if (
+                attempt < min(2, max_retries)
+                and any(tok in msg for tok in ("Ungültiges JSON", "Leere Modellantwort", "CaseExtractionBatch"))
+            ):
+                _LOGGER.warning(
+                    "Ungültige Modellantwort bei '%s' (Versuch %d): %s — wiederhole.",
+                    source_document,
+                    attempt + 1,
+                    msg,
+                )
+                time.sleep(min(15, 5 * (attempt + 1)))
                 continue
             raise
         except Exception as exc:

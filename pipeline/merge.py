@@ -1,5 +1,6 @@
 """Generische Konsolidierung und Multi-Coder-Zusammenführung von Evidenzkandidaten."""
 
+import hashlib
 import json
 import logging
 import math
@@ -14,8 +15,7 @@ from pipeline.constants import SPOT_CHECK_SEED
 from pipeline.embeddings import (
     DEFAULT_EMBED_PROVIDER,
     EmbedFn,
-    embed_texts,
-    l2_normalize,
+    load_or_compute_embeddings,
 )
 from pipeline.helpers import is_non_directional
 from pipeline.models import CaseExtractionBatch, ProcessEvidence
@@ -108,6 +108,49 @@ def _with_note(existing: Optional[str], tag: str) -> str:
     return f"{tag} | {base}"
 
 
+def _collect_xai_rationales(
+    all_coders: List[str],
+    cluster: List[Tuple[str, ProcessEvidence]],
+    eligible_coders: set[str],
+    is_consensus: bool = False,
+) -> str:
+    """Erstellt eine themenunabhängige, einzeilige XAI-Begründung je Modell.
+
+    Reihenfolge: Konsens/Mehrheit -> Abweichung -> Nicht extrahiert.
+    Erhält ausdrücklich auch Begründungen abweichender Minderheitsmodelle.
+    """
+    notes_by_coder: dict[str, list[str]] = {}
+    present: set[str] = set()
+    for lbl, ev in cluster:
+        present.add(lbl)
+        txt = " ".join((ev.ambiguity_note or "").split())
+        if not txt:
+            continue
+        notes_by_coder.setdefault(lbl, [])
+        if txt not in notes_by_coder[lbl]:
+            notes_by_coder[lbl].append(txt)
+
+    role_rank = {"Konsens": 0, "Mehrheit": 0, "Abweichung": 1, "Nicht extrahiert": 2}
+    entries: list[tuple[int, str, str]] = []
+    for c in sorted(set(all_coders) | present):
+        if c not in present:
+            role = "Nicht extrahiert"
+            txt = "(Zitat von diesem Modell nicht extrahiert)"
+        else:
+            if is_consensus:
+                role = "Konsens"
+            elif c in eligible_coders:
+                role = "Mehrheit"
+            else:
+                role = "Abweichung"
+            txts = notes_by_coder.get(c, [])
+            txt = " / ".join(txts) if txts else "(keine separate Textbegründung gespeichert)"
+        entries.append((role_rank[role], c, f"{c} ({role}): {txt}"))
+
+    entries.sort(key=lambda item: (item[0], item[1]))
+    return " || ".join(item[2] for item in entries)
+
+
 def _extract_clarification_reasons(
     status: str,
     ev: ProcessEvidence,
@@ -164,6 +207,7 @@ def _write_merged_review(
         f"- Konflikte (verschiedene Richtung/Testtyp): {stats['conflict_count']}",
         f"- Einzelcodierungen (nur ein Coder/Modell): {stats['single_coder_count']}",
         f"- Konsens-Belege (mehrere Coder/Modelle einig): {stats['consensus_count']}",
+        f"- Verworfen wegen fehlender Regions-/Richtungsmehrheit (Tie): {stats.get('filtered_by_tie', 0)}",
         f"- Bereinigte Dubletten innerhalb desselben Coders: {stats['deduped_within_coder']}",
         "",
         "## Zu klärende Kandidaten (Action Required)",
@@ -234,6 +278,7 @@ def merge_evidence_batches(
     review_file = out_file.with_name(f"{out_file.stem}_review.md")
     protected_outputs = {out_file.resolve(), review_file.resolve()}
     inputs = list(labeled_inputs)
+    all_coders = sorted({label for label, _ in inputs})
     for _, input_path in inputs:
         if Path(input_path).resolve() in protected_outputs:
             raise ValueError(
@@ -270,20 +315,28 @@ def merge_evidence_batches(
 
     emb_matrix = None
     if embed_merge and loaded:
-        import numpy as np
-
         quote_texts = [ev.evidence_quote or "" for _, ev in loaded]
-        if embed_fn is not None:
-            emb_matrix = l2_normalize(np.asarray(embed_fn(quote_texts), dtype=np.float32))
-        else:
-            emb_matrix = embed_texts(
-                quote_texts,
-                provider=embed_provider,
-                model=embed_model,
-                url=embed_url,
-            )
+        item_ids = [
+            f"{i}:{hashlib.sha256(t.encode('utf-8')).hexdigest()[:16]}"
+            for i, t in enumerate(quote_texts)
+        ]
+        cache_path = (
+            out_file.with_name(f".{out_file.stem}_embed_cache.npz")
+            if embed_fn is None
+            else None
+        )
+        emb_matrix = load_or_compute_embeddings(
+            quote_texts,
+            item_ids,
+            cache_path=cache_path,
+            provider=embed_provider,
+            model=embed_model,
+            url=embed_url,
+            embed_fn=embed_fn,
+        )
 
     clusters: List[List[Tuple[str, ProcessEvidence]]] = []
+    cluster_match_meta: List[dict] = []
     cluster_rep_indices: List[int] = []
     clusters_by_src: dict[str, List[int]] = {}
     deduped_within_coder = 0
@@ -292,21 +345,31 @@ def merge_evidence_batches(
     for cur_idx, (label, ev) in enumerate(loaded):
         src_key = _canonical_source_key(ev)
         matched_cluster = None
+        matched_c_pos = None
+        matched_via = None
+        matched_sim = None
         for c_pos in clusters_by_src.get(src_key, ()):
             cluster = clusters[c_pos]
             _, rep_ev = cluster[0]
             lex_match = _quotes_match(rep_ev.evidence_quote, ev.evidence_quote, quote_similarity)
             if lex_match:
                 matched_cluster = cluster
+                matched_c_pos = c_pos
+                matched_via = "lex"
                 break
             if emb_matrix is not None:
                 rep_idx = cluster_rep_indices[c_pos]
-                if float(emb_matrix[rep_idx] @ emb_matrix[cur_idx]) >= embed_threshold:
+                sim_val = float(emb_matrix[rep_idx] @ emb_matrix[cur_idx])
+                if sim_val >= embed_threshold:
                     matched_cluster = cluster
+                    matched_c_pos = c_pos
+                    matched_via = "embed"
+                    matched_sim = sim_val
                     embed_rescued_matches += 1
                     break
         if matched_cluster is None:
             clusters.append([(label, ev)])
+            cluster_match_meta.append({"lex_links": 0, "embed_links": 0, "min_embed_sim": None})
             cluster_rep_indices.append(cur_idx)
             clusters_by_src.setdefault(src_key, []).append(len(clusters) - 1)
             continue
@@ -325,15 +388,40 @@ def merge_evidence_batches(
             deduped_within_coder += 1
             continue
         matched_cluster.append((label, ev))
+        meta = cluster_match_meta[matched_c_pos]
+        if matched_via == "lex":
+            meta["lex_links"] += 1
+        elif matched_via == "embed" and matched_sim is not None:
+            meta["embed_links"] += 1
+            if meta["min_embed_sim"] is None or matched_sim < meta["min_embed_sim"]:
+                meta["min_embed_sim"] = matched_sim
+
+    def _format_match_tag(meta: dict) -> str:
+        lex_n = int(meta.get("lex_links", 0))
+        emb_n = int(meta.get("embed_links", 0))
+        min_s = meta.get("min_embed_sim")
+        if emb_n == 0:
+            return "Lex"
+        if lex_n == 0 and min_s is not None:
+            return f"Embed({min_s:.2f})"
+        if min_s is not None:
+            return f"Hybrid(Embed>={min_s:.2f})"
+        return "Hybrid"
 
     merged_entries: List[Tuple[str, str, ProcessEvidence, str]] = []
     consensus_count = 0
     conflict_count = 0
     single_coder_count = 0
     filtered_by_quorum = 0
+    filtered_by_tie = 0
     dropped_clusters: List[Tuple[str, ProcessEvidence]] = []
+    dropped_tie_records: List[dict] = []
+    target_units_set = set(cfg.target_case_units or [])
+    target_phases_set = set(cfg.target_phases or [])
+    tt_rank = {tt: i for i, tt in enumerate(cfg.test_types)}
 
     for idx, cluster in enumerate(clusters, start=1):
+        match_tag = _format_match_tag(cluster_match_meta[idx - 1])
         coders = sorted({lbl for lbl, _ in cluster})
         if len(coders) < min_coders:
             filtered_by_quorum += 1
@@ -355,11 +443,24 @@ def merge_evidence_batches(
 
         if len(coders) > 1 and len(sigs) == 1:
             consensus_count += 1
-            _, rep = max(cluster, key=lambda item: len(item[1].evidence_quote))
+            rep_lbl, rep = max(
+                cluster,
+                key=lambda item: (
+                    len(item[1].evidence_quote),
+                    bool((item[1].ambiguity_note or "").strip()),
+                ),
+            )
+            missing = [c for c in all_coders if c not in coders]
+            miss_part = f" | Fehlend={','.join(missing)}" if missing else ""
+            rationale = _collect_xai_rationales(
+                all_coders, cluster, set(coders), is_consensus=True
+            )
             merged_ev = rep.model_copy(
                 update={
                     "evidence_id": f"MRG-{idx:04d}",
-                    "ambiguity_note": _with_note(rep.ambiguity_note, f"[Konsens: {coder_str}]"),
+                    "ambiguity_note": _with_note(
+                        rationale, f"[Konsens: {coder_str}{miss_part} | Match={match_tag} | Zitat={rep_lbl}]"
+                    ),
                     "verified_by_human": all(ev.verified_by_human for _, ev in cluster),
                 }
             )
@@ -367,14 +468,86 @@ def merge_evidence_batches(
         elif len(coders) > 1 and len(sigs) > 1:
             diff_fields = []
             for fld in ("case_unit", "phase", "source_node", "target_node", "test_type", "mechanism_direction"):
-                vals = {lbl: getattr(ev, fld) for lbl, ev in cluster}
-                if len(set(vals.values())) > 1:
-                    diff_fields.append(f"{fld}: " + " vs. ".join(f"{k}={v}" for k, v in vals.items()))
+                vals_by_coder: dict[str, list[str]] = {}
+                all_vals: set[str] = set()
+                for lbl, ev in cluster:
+                    v = str(getattr(ev, fld))
+                    all_vals.add(v)
+                    vals_by_coder.setdefault(lbl, [])
+                    if v not in vals_by_coder[lbl]:
+                        vals_by_coder[lbl].append(v)
+                if len(all_vals) > 1:
+                    diff_fields.append(
+                        f"{fld}: "
+                        + " vs. ".join(
+                            f"{k}={'/'.join(vs)}" for k, vs in sorted(vals_by_coder.items())
+                        )
+                    )
             conflict_desc = "; ".join(diff_fields)
             if conflict_policy == "majority":
+                pair_coders: dict[tuple[str, str], set[str]] = {}
+                pair_items: dict[tuple[str, str], list[tuple[str, ProcessEvidence]]] = {}
+                for lbl, ev in cluster:
+                    pair = (ev.case_unit, ev.mechanism_direction)
+                    pair_coders.setdefault(pair, set()).add(lbl)
+                    pair_items.setdefault(pair, []).append((lbl, ev))
+                top_pair_count = max(len(c) for c in pair_coders.values())
+                top_pairs = [p for p, c in pair_coders.items() if len(c) == top_pair_count]
+                if top_pair_count < min_coders or len(top_pairs) != 1:
+                    filtered_by_tie += 1
+                    rep_lbl, rep_ev = max(cluster, key=lambda item: len(item[1].evidence_quote))
+                    dropped_clusters.append((rep_lbl, rep_ev))
+                    distinct_units = sorted({ev.case_unit for _, ev in cluster})
+                    distinct_dirs = sorted({ev.mechanism_direction for _, ev in cluster})
+                    if len(top_pairs) == 1 and top_pair_count < min_coders:
+                        tie_type = "sub_quorum_split"
+                    elif len(distinct_units) > 1 and len(distinct_dirs) > 1:
+                        tie_type = "both_conflict"
+                    elif len(distinct_units) > 1:
+                        tie_type = "unit_conflict"
+                    else:
+                        tie_type = "direction_conflict"
+                    comp_pairs = [
+                        {
+                            "case_unit": pair[0],
+                            "mechanism_direction": pair[1],
+                            "coders": sorted(pair_coders[pair]),
+                        }
+                        for pair in sorted(pair_coders)
+                    ]
+                    dropped_tie_records.append({
+                        "tie_id": f"TIE-{filtered_by_tie:04d}",
+                        "source_id": rep_ev.source_id or "",
+                        "source_citation": rep_ev.source_citation or "",
+                        "quote": (rep_ev.evidence_quote or "").replace("\n", " ").strip(),
+                        "match_type": match_tag,
+                        "tie_type": tie_type,
+                        "competing_pairs": comp_pairs,
+                        "is_target_unit_involved": any(ev.case_unit in target_units_set for _, ev in cluster) if target_units_set else True,
+                        "is_target_phase_involved": any(ev.phase in target_phases_set for _, ev in cluster) if target_phases_set else True,
+                        "has_smoking_gun": any(ev.test_type == "Smoking_Gun" for _, ev in cluster),
+                        "conflict_desc": conflict_desc,
+                        "votes": [
+                            {
+                                "coder": lbl,
+                                "case_unit": ev.case_unit,
+                                "phase": ev.phase,
+                                "edge": f"{ev.source_node} -> {ev.target_node}",
+                                "test_type": ev.test_type,
+                                "mechanism_direction": ev.mechanism_direction,
+                                "ambiguity_note": (ev.ambiguity_note or "").strip(),
+                                "quote": (ev.evidence_quote or "").replace("\n", " ").strip(),
+                            }
+                            for lbl, ev in sorted(cluster, key=lambda it: (it[0], it[1].case_unit, it[1].mechanism_direction))
+                        ],
+                    })
+                    continue
+                win_pair = top_pairs[0]
+                eligible = pair_items[win_pair]
+
                 sig_coders: dict[tuple, set[str]] = {}
                 sig_items: dict[tuple, list[tuple[str, ProcessEvidence]]] = {}
-                for lbl, ev in cluster:
+                for lbl, ev in eligible:
                     sig = (
                         ev.case_unit,
                         ev.phase,
@@ -387,18 +560,36 @@ def merge_evidence_batches(
                     sig_items.setdefault(sig, []).append((lbl, ev))
                 win_sig = max(
                     sorted(sig_coders),
-                    key=lambda s: (len(sig_coders[s]), len(sig_items[s])),
+                    key=lambda s: (
+                        len(sig_coders[s]),
+                        len(sig_items[s]),
+                        -tt_rank.get(s[4], 99),
+                        max(len(ev.evidence_quote) for _, ev in sig_items[s]),
+                    ),
                 )
-                win_count = len(sig_coders[win_sig])
-                _, rep = max(sig_items[win_sig], key=lambda item: len(item[1].evidence_quote))
+                win_count = len(pair_coders[win_pair])
+                rep_lbl, rep = max(
+                    sig_items[win_sig],
+                    key=lambda item: (
+                        len(item[1].evidence_quote),
+                        bool((item[1].ambiguity_note or "").strip()),
+                    ),
+                )
+                missing = [c for c in all_coders if c not in coders]
+                miss_part = f" | Fehlend={','.join(missing)}" if missing else ""
+                rationale = _collect_xai_rationales(
+                    all_coders, cluster, set(pair_coders[win_pair]), is_consensus=False
+                )
+                desc_part = f": {conflict_desc}" if conflict_desc else ""
+                header = (
+                    f"[Mehrheitskonsolidierung {win_count}/{len(coders)} "
+                    f"({coder_str}){desc_part}{miss_part} | Match={match_tag} | Zitat={rep_lbl}]"
+                )
                 conflict_count += 1
                 merged_ev = rep.model_copy(
                     update={
                         "evidence_id": f"MRG-{idx:04d}",
-                        "ambiguity_note": _with_note(
-                            rep.ambiguity_note,
-                            f"[Mehrheitskonsolidierung {win_count}/{len(coders)} ({coder_str}): {conflict_desc}]",
-                        ),
+                        "ambiguity_note": _with_note(rationale, header),
                         "verified_by_human": False,
                     }
                 )
@@ -457,12 +648,105 @@ def merge_evidence_batches(
         "embed_merge": embed_merge,
         "embed_rescued_matches": embed_rescued_matches,
         "filtered_by_quorum": filtered_by_quorum,
+        "filtered_by_tie": filtered_by_tie,
         "min_coders": min_coders,
         "conflict_policy": conflict_policy,
         "output_path": str(out_file),
         "review_path": str(review_file),
     }
     _write_merged_review(review_file, merged_entries, stats, cfg)
+    if dropped_tie_records:
+        tie_json_file = out_file.with_name(f"{out_file.stem}_dropped_ties.json")
+        tie_md_file = out_file.with_name(f"{out_file.stem}_dropped_ties.md")
+        by_type: dict[str, int] = {}
+        by_dir_pair: dict[str, int] = {}
+        target_unit_cnt = 0
+        target_both_cnt = 0
+        sg_cnt = 0
+        h1_vs_h2_cnt = 0
+        for rec in dropped_tie_records:
+            by_type[rec["tie_type"]] = by_type.get(rec["tie_type"], 0) + 1
+            if rec["is_target_unit_involved"]:
+                target_unit_cnt += 1
+            if rec["is_target_unit_involved"] and rec["is_target_phase_involved"]:
+                target_both_cnt += 1
+            if rec["has_smoking_gun"]:
+                sg_cnt += 1
+            dset = sorted({p["mechanism_direction"] for p in rec["competing_pairs"]})
+            dp_key = " vs. ".join(dset)
+            by_dir_pair[dp_key] = by_dir_pair.get(dp_key, 0) + 1
+            if "stuetzt_H1" in dset and "stuetzt_H2" in dset:
+                h1_vs_h2_cnt += 1
+
+        tie_summary = {
+            "total_dropped_ties": len(dropped_tie_records),
+            "by_tie_type": dict(sorted(by_type.items())),
+            "target_unit_involved": target_unit_cnt,
+            "target_unit_and_phase_involved": target_both_cnt,
+            "outside_target_units_only": len(dropped_tie_records) - target_unit_cnt,
+            "has_smoking_gun": sg_cnt,
+            "h1_vs_h2_direct_conflict": h1_vs_h2_cnt,
+            "by_direction_pair": dict(sorted(by_dir_pair.items(), key=lambda kv: -kv[1])),
+        }
+        atomic_write_text(
+            tie_json_file,
+            json.dumps({"summary": tie_summary, "records": dropped_tie_records}, ensure_ascii=False, indent=2) + "\n",
+        )
+        t_lines = [
+            f"# XAI-Bericht: Verworfene Tie-Konfliktfälle ({cfg.project_name} · `{out_file.stem}`)",
+            "",
+            f"- **Verworfene Ties gesamt:** **`{len(dropped_tie_records)}`** (symmetrisches Option-A-Quorum, `min_coders = {min_coders}`)",
+            f"- **Mit Zielregion beteiligt:** `{target_unit_cnt}` (davon Zielregion **und** Zielphase: **`{target_both_cnt}`**; rein außerhalb Zielregionen: `{len(dropped_tie_records) - target_unit_cnt}`)",
+            f"- **Direkte `H1 vs. H2`-Konflikte:** `{h1_vs_h2_cnt}` | **Mit `Smoking_Gun`-Stimme:** `{sg_cnt}`",
+            "",
+            "## 1. Verteilung nach Konflikttyp",
+            "",
+            "| Konflikttyp | Anzahl | Anteil |",
+            "|---|---:|---:|",
+        ]
+        for k, v in sorted(by_type.items(), key=lambda kv: -kv[1]):
+            t_lines.append(f"| `{k}` | {v} | {v / len(dropped_tie_records) * 100:.1f} % |")
+        t_lines += [
+            "",
+            "## 2. Häufigste konkurrierende Richtungskombinationen",
+            "",
+            "| Richtungskombination | Anzahl | Anteil |",
+            "|---|---:|---:|",
+        ]
+        for k, v in sorted(by_dir_pair.items(), key=lambda kv: -kv[1])[:12]:
+            t_lines.append(f"| `{k}` | {v} | {v / len(dropped_tie_records) * 100:.1f} % |")
+
+        t_lines += [
+            "",
+            "## 3. Priorisierte Stichprobe der kritischsten Zielregion-Konflikte (Top 25)",
+            "",
+        ]
+        prio = sorted(
+            dropped_tie_records,
+            key=lambda r: (
+                not (r["is_target_unit_involved"] and r["is_target_phase_involved"]),
+                not r["has_smoking_gun"],
+                not ("stuetzt_H1" in r["conflict_desc"] and "stuetzt_H2" in r["conflict_desc"]),
+                r["tie_id"],
+            ),
+        )[:25]
+        for r in prio:
+            q_short = r["quote"][:240] + ("…" if len(r["quote"]) > 240 else "")
+            t_lines.append(
+                f"### `{r['tie_id']}` · `{r['source_id']}` (`{r['tie_type']}` · Match: `{r['match_type']}`)"
+            )
+            t_lines.append(f"> „{q_short}“")
+            t_lines.append("")
+            for v in r["votes"]:
+                rat_short = (v["ambiguity_note"] or "").replace("\n", " ")[:220]
+                t_lines.append(
+                    f"- **`{v['coder']}`**: `{v['case_unit']}` | `{v['phase']}` | `{v['edge']}` | "
+                    f"`{v['test_type']}` / `{v['mechanism_direction']}` — {rat_short or '*(keine Begründung)*'}"
+                )
+            t_lines.append("")
+        atomic_write_text(tie_md_file, "\n".join(t_lines) + "\n")
+        stats["dropped_ties_json_path"] = str(tie_json_file)
+        stats["dropped_ties_md_path"] = str(tie_md_file)
     if spot_check_dropped > 0 and dropped_clusters:
         rng = random.Random(SPOT_CHECK_SEED)
         contra_pool = [x for x in dropped_clusters if is_non_directional(x[1].mechanism_direction)]

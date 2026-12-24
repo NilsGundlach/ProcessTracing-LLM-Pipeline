@@ -35,8 +35,11 @@ from pathlib import Path
 
 MODEL_PRETTY_DEFAULT = {
     "mistral_small4_combined": "Mistral Small 4",
+    "mistral_small4": "Mistral Small 4",
     "openai_oss_combined": "OpenAI OSS",
+    "openai_oss": "OpenAI OSS",
     "qwen38s_combined": "Qwen38.S",
+    "qwen38s": "Qwen38.S",
 }
 FIELD_PRETTY = {
     "case_unit": "Region",
@@ -116,16 +119,50 @@ def index_sources(source_dirs: list[Path]) -> tuple[list[Path], list[Path]]:
 
 
 def find_md(mds: list[Path], corpus: str, sid: str) -> Path | None:
+    def _pick(cands: list[Path]) -> Path | None:
+        if not cands:
+            return None
+        if len(cands) > 1:
+            corp_hits = [m for m in cands if corpus in str(m)]
+            if corp_hits:
+                return corp_hits[0]
+        return cands[0]
+
+    # 1. ReliefWeb-ID Match (hoechste Trennschaerfe, z. B. RW-2906413)
+    m_rw = re.search(r"rw[-_]?(\d{5,})", (sid or "").lower())
+    if m_rw:
+        rwid = m_rw.group(1)
+        rw_hits = [m for m in mds if rwid in m.name]
+        if rw_hits:
+            return _pick(rw_hits)
+
+    # 2. Exakter normalisierter Stamm-Match
+    sid_norm = norm(sid)
+    if sid_norm:
+        exact_hits = [m for m in mds if norm(m.stem) == sid_norm]
+        if exact_hits:
+            return _pick(exact_hits)
+
+    # 3. Absteigende normalisierte Praefix-Matches (trennt z. B. HRW_18a von HRW_16)
+    for plen in (24, 16, 10):
+        if len(sid_norm) >= plen:
+            key = sid_norm[:plen]
+            hits = [m for m in mds if key in norm(m.stem)]
+            if hits:
+                return _pick(hits)
+    if len(sid_norm) >= 6:
+        key = sid_norm[:6]
+        hits = [m for m in mds if norm(m.stem).startswith(key)]
+        if hits:
+            return _pick(hits)
+
+    # 4. Letzter Fallback: Erst-Praefix nur wenn aussagekraeftig (>= 5 Zeichen)
     pref = sid.split("_")[0]
-    cands = [m for m in mds if m.name.startswith(pref + "_")]
-    if not cands:
-        key = norm(sid[:18])
-        cands = [m for m in mds if key and key in norm(m.name)]
-    if len(cands) > 1:
-        corp_hits = [m for m in cands if corpus in str(m)]
-        if corp_hits:
-            return corp_hits[0]
-    return cands[0] if cands else None
+    if len(pref) >= 5:
+        hits = [m for m in mds if m.name.startswith(pref + "_")]
+        if hits:
+            return _pick(hits)
+    return None
 
 
 def find_pdf(pdfs: list[Path], sid: str, md_name: str) -> Path | None:
@@ -187,6 +224,47 @@ def extract_context_and_page(md_path: Path | None, quote: str, citation: str) ->
     return snippet, page_num
 
 
+def _parse_field_diffs(diff_str: str) -> list[dict]:
+    parsed = []
+    for part in diff_str.split(";"):
+        part = part.strip()
+        if ":" not in part:
+            continue
+        fk, fv = [x.strip() for x in part.split(":", 1)]
+        items_v = []
+        for vr in re.split(r"\s+vs\.\s+", fv):
+            if "=" in vr:
+                cn, cv = [x.strip() for x in vr.split("=", 1)]
+                items_v.append(f"{pretty_model(cn)}: {cv}")
+        if items_v:
+            parsed.append({"field": FIELD_PRETTY.get(fk, fk), "detail": " · ".join(items_v)})
+    return parsed
+
+
+def parse_xai_rationales(rationale: str) -> list[dict]:
+    """Zerlegt 'model (Rolle): Text || ...' themenunabhängig in strukturierte XAI-Absätze."""
+    rationale = (rationale or "").strip()
+    if not rationale:
+        return []
+    parts = [p.strip() for p in rationale.split(" || ") if p.strip()]
+    out: list[dict] = []
+    matched_any = False
+    for part in parts:
+        m = re.match(r"^([a-zA-Z0-9_.-]+)\s*\(([^)]+)\):\s*(.*)$", part, flags=re.S)
+        if m:
+            matched_any = True
+            out.append({
+                "model": pretty_model(m.group(1)),
+                "role": m.group(2).strip(),
+                "text": m.group(3).strip(),
+            })
+        else:
+            out.append({"model": "", "role": "", "text": part})
+    if not matched_any:
+        return [{"model": "", "role": "", "text": rationale}]
+    return out
+
+
 def parse_ambiguity_note(note: str) -> tuple[str, str, list[dict]]:
     note = (note or "").strip()
     if not note:
@@ -195,30 +273,47 @@ def parse_ambiguity_note(note: str) -> tuple[str, str, list[dict]]:
     if not m:
         return note, "", []
     hdr, rationale = m.group(1).strip(), (m.group(2) or "").strip()
+    parts = [x.strip() for x in hdr.split("|")]
+    hdr_main = parts[0]
     winner = ""
-    if "|" in hdr:
-        hdr, tail = [x.strip() for x in hdr.split("|", 1)]
-        mw = re.search(r"Coder=([a-z0-9_]+)", tail)
+    match_type = ""
+    missing: list[str] = []
+    for meta in parts[1:]:
+        mw = re.search(r"(?:Zitat|Coder)=([a-zA-Z0-9_.-]+)", meta)
         if mw:
             winner = pretty_model(mw.group(1))
+        mm = re.search(r"Match=([^|\]]+)", meta)
+        if mm:
+            match_type = mm.group(1).strip()
+        mf = re.search(r"Fehlend=(.+)", meta)
+        if mf:
+            missing.extend(
+                pretty_model(x.strip()) for x in mf.group(1).split(",") if x.strip()
+            )
     votes = []
-    if hdr.startswith("Konsens:"):
-        who = [pretty_model(w.strip()) for w in hdr.replace("Konsens:", "", 1).split(",") if w.strip()]
+    if hdr_main.startswith("Konsens:"):
+        who = [pretty_model(w.strip()) for w in hdr_main.replace("Konsens:", "", 1).split(",") if w.strip()]
         votes.append({"field": "Konsens", "detail": f"Alle beteiligten Modelle einig: {', '.join(who)}"})
-    elif hdr.startswith("Konflikt"):
-        colon = hdr.find(":")
+    elif hdr_main.startswith("Mehrheitskonsolidierung"):
+        mh = re.match(r"^Mehrheitskonsolidierung\s+(\d+/\d+)\s*\(([^)]+)\)", hdr_main)
+        if mh:
+            quorum = mh.group(1)
+            who = [pretty_model(w.strip()) for w in mh.group(2).split(",") if w.strip()]
+            votes.append({
+                "field": "Quorum (Mehrheit)",
+                "detail": f"{quorum} einig auf Region & Richtung (beteiligt: {', '.join(who)})",
+            })
+        colon = hdr_main.find(":")
         if colon != -1:
-            for part in hdr[colon + 1:].split(";"):
-                part = part.strip()
-                if ":" not in part:
-                    continue
-                fk, fv = [x.strip() for x in part.split(":", 1)]
-                items_v = []
-                for vr in re.split(r"\s+vs\.\s+", fv):
-                    if "=" in vr:
-                        cn, cv = [x.strip() for x in vr.split("=", 1)]
-                        items_v.append(f"{pretty_model(cn)}: {cv}")
-                votes.append({"field": FIELD_PRETTY.get(fk, fk), "detail": " · ".join(items_v)})
+            votes.extend(_parse_field_diffs(hdr_main[colon + 1:]))
+    elif hdr_main.startswith("Konflikt"):
+        colon = hdr_main.find(":")
+        if colon != -1:
+            votes.extend(_parse_field_diffs(hdr_main[colon + 1:]))
+    if missing:
+        votes.append({"field": "Nicht extrahiert", "detail": ", ".join(missing)})
+    if match_type:
+        votes.append({"field": "Cluster-Match", "detail": match_type})
     return rationale, winner, votes
 
 
@@ -314,6 +409,14 @@ def build_html(items: list[dict], enums: dict, project_name: str, store_key: str
   .key-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:5px 12px; margin-bottom:8px; }}
   .rationale-box {{ background:#fff; border-left:3px solid var(--blue); padding:8px 11px; border-radius:4px; margin:7px 0; }}
   .rationale-box.empty {{ border-left-color:#D97706; background:#FFFBEB; color:#78350F; }}
+  .xai-title {{ font-weight:700; margin:9px 0 5px; }}
+  .xai-list {{ display:flex; flex-direction:column; gap:6px; margin:0 0 9px; }}
+  .xai-item {{ background:#fff; border-left:3.5px solid var(--blue); padding:7px 11px; border-radius:4px; font-size:12.6px; }}
+  .xai-item.diff {{ border-left-color:#D97706; background:#FFFBEB; }}
+  .xai-item.missing {{ border-left:3px dashed #94A3B8; background:#F8FAFC; color:#475569; }}
+  .xai-badge {{ display:inline-block; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:99px; margin-left:6px; background:#DBEAFE; color:#1E40AF; }}
+  .xai-item.diff .xai-badge {{ background:#FDE68A; color:#92400E; }}
+  .xai-item.missing .xai-badge {{ background:#E2E8F0; color:#475569; }}
   .votes-list {{ margin:5px 0 0; padding-left:18px; font-size:12px; color:#334155; }}
   .match-ok {{ color:var(--ok); font-weight:700; }}
   .match-diff {{ color:var(--bad); font-weight:700; }}
@@ -363,9 +466,17 @@ function render() {{
     const k = it.key, pageLbl = it.page ? ` (S. ${{it.page}})` : "";
     const links = (it.pdf_url ? `<a class="doc-link" href="${{it.pdf_url}}" target="_blank" rel="noopener">📄 Original-PDF${{pageLbl}}</a>` : "") +
                   (it.md_url ? `<a class="doc-link md" href="${{it.md_url}}" target="_blank" rel="noopener">📝 Volltext (.md)</a>` : "");
-    const rat = k.rationale
-      ? `<div class="rationale-box"><strong>Warum schlägt die KI das vor?${{k.winner ? ` (${{esc(k.winner)}})` : ""}}</strong><br>${{esc(k.rationale)}}</div>`
-      : `<div class="rationale-box empty"><strong>Hinweis:</strong> Keine separate KI-Textbegründung gespeichert – bitte am Originalkontext prüfen.</div>`;
+    const xaiCls = role => {{
+      const r = String(role || "").toLowerCase();
+      if (r.includes("abweich")) return "diff";
+      if (r.includes("nicht extrahiert")) return "missing";
+      return "";
+    }};
+    const rat = (k.rationales && k.rationales.length)
+      ? `<div class="xai-title">Warum schlägt die KI das vor?</div><div class="xai-list">${{k.rationales.map(r => `<div class="xai-item ${{xaiCls(r.role)}}">${{r.model ? `<strong>${{esc(r.model)}}</strong>` : ""}}${{r.role ? `<span class="xai-badge">${{esc(r.role)}}</span>` : ""}}${{(r.model || r.role) ? "<br>" : ""}}${{esc(r.text)}}</div>`).join("")}}</div>`
+      : (k.rationale
+        ? `<div class="rationale-box"><strong>Warum schlägt die KI das vor?</strong><br>${{esc(k.rationale)}}</div>`
+        : `<div class="rationale-box empty"><strong>Hinweis:</strong> Keine separate KI-Textbegründung gespeichert – bitte am Originalkontext prüfen.</div>`);
     const votes = (k.votes && k.votes.length) ? `<ul class="votes-list">${{k.votes.map(v => `<li><strong>${{esc(v.field)}}:</strong> ${{esc(v.detail)}}</li>`).join("")}}</ul>` : " –";
     const edgeOpts = ENUMS.edges.map(([v, l]) => `<option value="${{esc(v)}}" ${{s.kante===v?'selected':''}}>${{esc(l)}}</option>`).join("");
     const d = document.createElement("div"); d.className = "card" + (done ? " done" : "");
@@ -390,7 +501,7 @@ function render() {{
           <div><strong>Region:</strong> ${{esc(k.region)}} ${{cmp(s.region,k.region)}}</div><div><strong>Phase:</strong> ${{esc(k.phase)}} ${{cmp(s.phase,k.phase)}}</div>
           <div><strong>Richtung:</strong> ${{esc(k.richtung)}} ${{cmp(s.richtung,k.richtung)}}</div><div><strong>Testtyp:</strong> ${{esc(k.testtyp)}} ${{cmp(s.testtyp,k.testtyp)}}</div>
         </div>
-        <div><strong>KI-Kante:</strong> <code>${{esc(k.kante)}}</code></div>${{rat}}<div><strong>Einzelstimmen:</strong>${{votes}}</div>
+        <div><strong>KI-Kante:</strong> <code>${{esc(k.kante)}}</code></div><div><strong>Zitat geliefert von:</strong> ${{k.winner ? esc(k.winner) : "–"}}</div>${{rat}}<div><strong>Einzelstimmen:</strong>${{votes}}</div>
       </div>`;
     wrap.appendChild(d);
   }});
@@ -506,7 +617,8 @@ def generate_blind_review(
                     "region": ev.get("case_unit", ""), "phase": ev.get("phase", ""),
                     "kante": kante, "richtung": ev.get("mechanism_direction", ""),
                     "testtyp": ev.get("test_type", ""),
-                    "rationale": rat, "winner": winner, "votes": votes,
+                    "rationale": rat, "rationales": parse_xai_rationales(rat),
+                    "winner": winner, "votes": votes,
                 },
             })
 

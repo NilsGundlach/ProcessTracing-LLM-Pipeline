@@ -10,7 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Optional
 
-from pipeline.chunking import chunk_markdown_text, long_path
+from pipeline.backfill_rationales import has_valid_xai_rationale
+from pipeline.chunking import chunk_markdown_text, inspect_markdown_cutoff, long_path
 from pipeline.config_loader import PipelineConfig, analysis_fingerprint
 from pipeline.helpers import source_key
 from pipeline.llm_client import extract_with_retry
@@ -117,6 +118,7 @@ def run_source_extraction(
     if min_chunk_chars < 1:
         raise ValueError("min_chunk_chars muss mindestens 1 sein.")
 
+    bibliography_cutoff = inspect_markdown_cutoff(text)
     chunks, _, _ = chunk_markdown_text(
         text,
         pages_per_chunk=pages_per_chunk,
@@ -143,6 +145,7 @@ def run_source_extraction(
             "processable_chunks": len(processable_chunks),
             "short_chunks": len(short_chunks),
             "pages_without_text": pages_without_text,
+            "bibliography_cutoff": bibliography_cutoff,
         }
 
     if not processable_chunks:
@@ -198,7 +201,10 @@ def run_source_extraction(
                 "analysis_sha256": analysis_fingerprint(cfg),
                 "prompt_version": _PROMPT_VERSION,
             }
-            if all(saved_doc_meta.get(k) == v for k, v in expected_doc_meta.items()):
+            if (
+                all(saved_doc_meta.get(k) == v for k, v in expected_doc_meta.items())
+                and int(saved_doc_meta.get("failed_chunks_count", 0)) == 0
+            ):
                 existing_batch = CaseExtractionBatch.model_validate_json(read_text_long(output_file))
                 for existing_ev in existing_batch.evidences:
                     existing_ev.validate_against_config(cfg)
@@ -325,6 +331,9 @@ def run_source_extraction(
         },
     )
     atomic_write_text(output_file, output_batch.model_dump_json(indent=2) + "\n")
+    missing_rationale_count = sum(
+        1 for ev in evidences if not has_valid_xai_rationale(ev.ambiguity_note)
+    )
     metadata = {
         "project_name": cfg.project_name,
         "schema_version": cfg.schema_version,
@@ -335,6 +344,9 @@ def run_source_extraction(
         "config_sha256": config_hash,
         "analysis_sha256": analysis_fingerprint(cfg),
         "prompt_version": _PROMPT_VERSION,
+        "failed_chunks_count": len(chunk_errors),
+        "missing_rationale_count": missing_rationale_count,
+        "bibliography_cutoff": bibliography_cutoff,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
     }
     atomic_write_text(
@@ -352,6 +364,12 @@ def run_source_extraction(
         f"- Chunks ohne Kandidaten: {len(zero_evidence_chunks)}",
         f"- Fehlgeschlagene Chunks: {len(chunk_errors)}",
         f"- PDF-Seiten ohne extrahierbaren Text: {', '.join(map(str, pages_without_text)) or 'keine'}",
+        (
+            f"- Bibliographie-Cutoff: Seite {bibliography_cutoff['page']} "
+            f"(`{bibliography_cutoff['heading']}`, {bibliography_cutoff['pages_dropped']} Seite(n) verworfen)"
+            if bibliography_cutoff
+            else "- Bibliographie-Cutoff: keiner"
+        ),
         "",
         "Alle Kandidaten bleiben `verified_by_human=false`. Prüfen Sie Zitat, Fundstelle, "
         "Fall, Phase, Kante, Testtyp, Richtung und Pflichtflags. Erst nach fachlicher "
@@ -406,6 +424,8 @@ def run_source_extraction(
         "processable_chunks": len(processable_chunks),
         "short_chunks": len(short_chunks),
         "evidence_count": len(evidences),
+        "missing_rationale_count": missing_rationale_count,
+        "bibliography_cutoff": bibliography_cutoff,
         "cached_chunks": cached_chunks,
         "zero_evidence_chunks": zero_evidence_chunks,
         "failed_chunks": chunk_errors,

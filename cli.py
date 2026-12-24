@@ -19,6 +19,7 @@ from pipeline.bayes_3h import (
 from pipeline.blind_review import generate_blind_review
 from pipeline.clean import verify_and_clean_evidences
 from pipeline.codebook import generate_project_codebook
+from pipeline.workbench import apply_workbench_decisions, generate_workbench
 from pipeline.cluster_check import run_cluster_check
 from pipeline.config_loader import (
     analysis_fingerprint,
@@ -196,6 +197,21 @@ def main():
     p_br.add_argument("--sample", type=_positive_int, default=30, help="Stichprobengröße (Standard: 30)")
     p_br.add_argument("--seed", type=int, default=20261220)
     p_br.add_argument("--prefix", default="blind_review")
+
+    p_wb = sub.add_parser("workbench", help="Erzeugt interaktive HTML-Evidenz-Workbench über alle Belege")
+    p_wb.add_argument("--corpus", action="append", required=True, help="label=path/to/verified.json (wiederholbar)")
+    p_wb.add_argument("--sources-dir", action="append", default=[], help="Quellordner für relative PDF-/MD-Links")
+    p_wb.add_argument("--output-dir", required=True, help="Zielordner")
+    p_wb.add_argument("--blind-review-csv", default=None, help="Optionale ausgefüllte Blind-Review-CSV als Seed")
+    p_wb.add_argument("--prefix", default="evidenz_workbench")
+    p_wb.add_argument("--alpha", type=_positive_unit_interval, default=0.7, help="Konservativitätsfaktor für Bayes-Gewichts-Anzeige")
+
+    p_aw = sub.add_parser("apply-workbench", help="Übernimmt menschliche Workbench-Freigaben & Modifikationen samt Audit-Log in eine neue JSON")
+    p_aw.add_argument("--input", required=True, help="Ausgangs-Evidenz-JSON (z. B. quorum2_verified.json)")
+    p_aw.add_argument("--workbench", required=True, help="Export aus Evidenz-Workbench (.json oder .csv)")
+    p_aw.add_argument("--output", required=True, help="Zielpfad für kuratierte JSON")
+    p_aw.add_argument("--corpus-label", default=None, help="Optionales Korpus-Label für eindeutiges Matching")
+    p_aw.add_argument("--keep-open", action="store_true", help="Behält offene/zurückgestellte Belege mit verified_by_human=false")
 
     p_cb = sub.add_parser("codebook", help="Erzeugt automatisch ein Projekt-Codebuch aus Config & Quellenmanifest")
     p_cb.add_argument("--output", help="Ausgabepfad für das Markdown-Codebuch (Standard: CODEBOOK_<project_name>.md)")
@@ -452,6 +468,31 @@ def main():
             sample=args.sample,
             seed=args.seed,
             prefix=args.prefix,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return
+
+    if args.command == "workbench":
+        res = generate_workbench(
+            args.config,
+            args.corpus,
+            args.output_dir,
+            sources_dirs=args.sources_dir,
+            blind_review_csv=args.blind_review_csv,
+            prefix=args.prefix,
+            alpha=args.alpha,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return
+
+    if args.command == "apply-workbench":
+        res = apply_workbench_decisions(
+            cfg,
+            args.input,
+            args.workbench,
+            args.output,
+            corpus_label=args.corpus_label,
+            keep_open=args.keep_open,
         )
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return

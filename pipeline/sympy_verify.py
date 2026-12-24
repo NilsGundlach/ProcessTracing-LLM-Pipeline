@@ -229,14 +229,16 @@ def main():
         abs_note.append((rule["name"], rule["likelihoods"]))
 
     # --- 3. Markdown-Bericht ---
+    run_label = run_dir.name
+    cfg_label = Path(args.config).name
     md = [
-        "# Exakte symbolische Kontrollrechnung mit SymPy (`sahel_v3`, `sympy " + sp.__version__ + "`)",
+        f"# Exakte symbolische Kontrollrechnung mit SymPy (`{run_label}`, `sympy {sp.__version__}`)",
         "",
-        "Unabhängige algebraische und **50-stellige** Rational-Kontrollrechnung (`sympy.Rational`, `evalf(50)`) gegen `bayes_3h.py` und `bayes_3h.R` (`alpha = " + str(float(alpha)) + "`, `gamma = " + str(float(gamma)) + "`).",
+        f"Unabhängige algebraische und **50-stellige** Rational-Kontrollrechnung (`sympy.Rational`, `evalf(50)`) gegen `bayes_3h.py` und `bayes_3h.R` (`alpha = {float(alpha)}`, `gamma = {float(gamma)}`).",
         "",
         "## 1. Exakte Likelihood-Symmetrie & geschlossene Formel des „Interaktions-Korridors“",
         "",
-        "Mit `sympy.solve` direkt aus `config/sahel_study_symmetric.json` hergeleitet (ohne Simulation!):",
+        f"Mit `sympy.solve` direkt aus `{cfg_label}` hergeleitet (ohne Simulation!):",
         "",
         "| Testtyp | Symmetrisch `H1↔H2`? | `L(H1\\|H1) / L(H2\\|H1) / L(Int\\|H1)` | `50:50`-Vorteil `Int / rein` | `Int`-Korridor `[p_low*, p_high*]` | Unabhängig von `α`? |",
         "| :--- | :---: | :---: | :---: | :---: | :---: |",
@@ -251,7 +253,7 @@ def main():
 
     md += [
         "",
-        "> **Algebraische Kernerkenntnis:** Die Interaktionshypothese gewinnt **nicht** nur bei exaktem `50:50`, sondern in einem sehr breiten Korridor — bei `Hoop`-Belegen zwischen **`28,46 %` und `71,54 %`**, bei `Smoking_Gun`-Belegen sogar zwischen **`20,75 %` und `79,25 %`**, **völlig unabhängig von `α`**! Das erklärt exakt, warum `02_policy_thinktank · Zentralmali` (`81,0 % H1`) so nah an der algebraischen Klippe steht und warum zufälliges Rauschen reine Hypothesen strukturell in `H1xH2_interaktion` drückt.",
+        "> **Algebraische Kernerkenntnis:** Die Interaktionshypothese gewinnt **nicht** nur bei exaktem `50:50`, sondern in einem sehr breiten Korridor — bei `Hoop`-Belegen zwischen **`28,46 %` und `71,54 %`**, bei `Smoking_Gun`-Belegen sogar zwischen **`20,75 %` und `79,25 %`**, **völlig unabhängig von `α`**! Reine Hypothesen obsiegen daher nur bei stark einseitiger Evidenz; nennenswertes Rauschen oder echte Überlagerung beider Mechanismen zieht den Posterior strukturell in `H1xH2_interaktion`.",
         "",
         "### Hinweis auf `absence_rules` (nur diagnostisch in der Config)",
         "Die beiden `absence_rules` sind *nicht* exakt spiegelsymmetrisch:",
@@ -292,7 +294,7 @@ def main():
     out_path.write_text("\n".join(md), encoding="utf-8")
 
     # CSV-Ausgabe
-    csv_out = out_path.with_name("sympy_verify_sahel_v3.csv")
+    csv_out = out_path.with_name(f"sympy_verify_{run_label}.csv")
     with csv_out.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(cell_results[0].keys()))
         w.writeheader()

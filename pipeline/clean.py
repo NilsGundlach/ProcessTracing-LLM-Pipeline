@@ -112,6 +112,7 @@ def verify_and_clean_evidences(
     in_file = Path(input_path)
     out_file = Path(output_path)
     log_file = out_file.with_name(f"{out_file.stem}_verification_log.json")
+    removed_md_file = out_file.with_name(f"{out_file.stem}_removed_report.md")
 
     raw = _load_raw_json(in_file)
     raw_evs = raw.get("evidences", [])
@@ -124,9 +125,27 @@ def verify_and_clean_evidences(
     target_phases = set(cfg.target_phases)
 
     removed: collections.Counter = collections.Counter()
+    removed_items: list[dict] = []
     examples: dict[str, str] = {}
-    seen_quotes: set[tuple[str, str, str]] = set()
+    seen_quotes: dict[tuple[str, str, str], tuple[str, str]] = {}
     kept_dicts: list[dict] = []
+
+    def _record_removed(ev_d: dict, reason: str, detail: str = "") -> None:
+        removed[reason] += 1
+        removed_items.append({
+            "evidence_id": str(ev_d.get("evidence_id") or ""),
+            "source_id": str(ev_d.get("source_id") or ""),
+            "case_unit": str(ev_d.get("case_unit") or ""),
+            "phase": str(ev_d.get("phase") or ""),
+            "source_node": str(ev_d.get("source_node") or ""),
+            "target_node": str(ev_d.get("target_node") or ""),
+            "mechanism_direction": str(ev_d.get("mechanism_direction") or ""),
+            "test_type": str(ev_d.get("test_type") or ""),
+            "reason": reason,
+            "detail": detail,
+            "quote": str(ev_d.get("evidence_quote") or "").replace("\n", " ").strip()[:280],
+            "ambiguity_note": str(ev_d.get("ambiguity_note") or "").replace("\n", " ").strip()[:300],
+        })
 
     for ev in raw_evs:
         ev_d = dict(ev)
@@ -140,23 +159,25 @@ def verify_and_clean_evidences(
         quote = str(ev_d.get("evidence_quote") or "")
 
         if unit not in target_units:
-            removed["outside_target_unit"] += 1
+            _record_removed(ev_d, "outside_target_unit", f"unit={unit}")
             continue
         if phase not in target_phases:
-            removed["outside_target_phase"] += 1
+            _record_removed(ev_d, "outside_target_phase", f"phase={phase}")
             continue
-        if drop_prefixes and any(s_key.startswith(pref) for pref in drop_prefixes):
-            removed["excluded_source_prefix"] += 1
+        matched_pref = next((pref for pref in drop_prefixes if s_key.startswith(pref)), None)
+        if matched_pref is not None:
+            _record_removed(ev_d, "excluded_source_prefix", f"prefix={matched_pref}")
             examples.setdefault("excluded_source_prefix", s_key)
             continue
 
         nq = normalize_quote(quote)[:160]
         qkey = (s_key[:10], unit, nq)
         if nq and qkey in seen_quotes:
-            removed["within_source_dup_quote"] += 1
+            kept_sid, kept_eid = seen_quotes[qkey]
+            _record_removed(ev_d, "within_source_dup_quote", f"kept={kept_sid}:{kept_eid}")
             continue
         if nq:
-            seen_quotes.add(qkey)
+            seen_quotes[qkey] = (sid, str(ev_d.get("evidence_id") or ""))
 
         rule_hit = None
         for r in regex_rules:
@@ -164,7 +185,7 @@ def verify_and_clean_evidences(
                 rule_hit = str(r.get("name") or "regex_exclusion")
                 break
         if rule_hit is not None:
-            removed[f"rule:{rule_hit}"] += 1
+            _record_removed(ev_d, f"rule:{rule_hit}", f"regex_rule={rule_hit}")
             examples.setdefault(f"rule:{rule_hit}", quote[:140])
             continue
 
@@ -200,28 +221,37 @@ def verify_and_clean_evidences(
                 continue
             uf.union(a, b)
 
-        groups: dict[int, list[dict]] = collections.defaultdict(list)
-        for i, ev_d in enumerate(kept_dicts):
-            groups[uf.find(i)].append(ev_d)
+        groups: dict[int, list[int]] = collections.defaultdict(list)
+        for i in range(n):
+            groups[uf.find(i)].append(i)
         new_kept: list[dict] = []
         for root in sorted(groups):
-            members = groups[root]
-            if len(members) == 1:
-                new_kept.append(members[0])
+            member_idxs = groups[root]
+            if len(member_idxs) == 1:
+                new_kept.append(kept_dicts[member_idxs[0]])
                 continue
             echo_clusters_collapsed += 1
-            members.sort(
-                key=lambda e: (
-                    -round(_likelihood_span(cfg, e), 8),
-                    str(e.get("source_id") or ""),
-                    str(e.get("evidence_id") or ""),
+            member_idxs.sort(
+                key=lambda i: (
+                    -round(_likelihood_span(cfg, kept_dicts[i]), 8),
+                    str(kept_dicts[i].get("source_id") or ""),
+                    str(kept_dicts[i].get("evidence_id") or ""),
                 )
             )
-            new_kept.append(members[0])
-            removed["cross_study_echo_dup"] += len(members) - 1
+            rep_idx = member_idxs[0]
+            rep_d = kept_dicts[rep_idx]
+            new_kept.append(rep_d)
+            for drop_idx in member_idxs[1:]:
+                drop_d = kept_dicts[drop_idx]
+                cos_val = float(sims[rep_idx, drop_idx])
+                _record_removed(
+                    drop_d,
+                    "cross_study_echo_dup",
+                    f"kept={rep_d.get('source_id')}:{rep_d.get('evidence_id')} (cos={cos_val:.4f})",
+                )
             examples.setdefault(
                 "cross_study_echo_dup",
-                f"{members[0].get('source_id')} vs. {members[1].get('source_id')}",
+                f"{rep_d.get('source_id')} vs. {kept_dicts[member_idxs[1]].get('source_id')}",
             )
         kept_dicts = new_kept
 
@@ -249,6 +279,10 @@ def verify_and_clean_evidences(
         "marked_verified": mark_verified,
         "examples": examples,
     }
+    full_log = {
+        **summary,
+        "removed_items": removed_items,
+    }
     provenance = {
         "analysis_mode": cfg.analysis_mode,
         "analysis_sha256": analysis_fingerprint(cfg),
@@ -263,10 +297,52 @@ def verify_and_clean_evidences(
     )
     out_file.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(out_file, batch.model_dump_json(indent=2) + "\n")
-    atomic_write_text(log_file, json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
+    atomic_write_text(log_file, json.dumps(full_log, ensure_ascii=False, indent=2) + "\n")
+
+    # Menschenlesbarer False-Positive-Pruefbericht aller Ausschluesse
+    md_lines = [
+        f"# XAI-Ausschlussprotokoll (`verify-rules` · `{in_file.stem}` → `{out_file.stem}`)",
+        "",
+        f"- **Eingang:** `{len(raw_evs)}` | **Behalten:** **`{len(validated)}`** | **Ausgeschlossen:** `{len(removed_items)}`",
+        f"- **Echo-Schwelle:** `{echo_dedup_threshold}` (kollabierte Cluster: `{echo_clusters_collapsed}`)",
+        "",
+        "## 1. Übersicht nach Ausschlussgrund",
+        "",
+        "| Grund | Anzahl |",
+        "|---|---:|",
+    ]
+    for r_key, r_cnt in sorted(removed.items(), key=lambda kv: -kv[1]):
+        md_lines.append(f"| `{r_key}` | {r_cnt} |")
+    if not removed:
+        md_lines.append("| *(keine Ausschlüsse)* | 0 |")
+
+    critical = [it for it in removed_items if it["reason"] != "outside_target_unit"]
+    md_lines += ["", f"## 2. Detailprüfung aller Ausschlüsse außerhalb `outside_target_unit` ({len(critical)} Fälle)", ""]
+    if not critical:
+        md_lines.append("*Keine Regel-, Phasen-, Präfix-, Dubletten- oder Echo-Ausschlüsse.*")
+    else:
+        for it in critical:
+            md_lines.append(
+                f"- **`{it['reason']}`** · `{it['evidence_id']}` · `{it['source_id']}` "
+                f"(`{it['case_unit']}`, `{it['phase']}`, `{it['source_node']} -> {it['target_node']}`, "
+                f"`{it['test_type']}` / `{it['mechanism_direction']}`)"
+                + (f" — *{it['detail']}*" if it["detail"] else "")
+            )
+            md_lines.append(f"  > „{it['quote']}“")
+
+    outside_units = collections.Counter(
+        it["case_unit"] for it in removed_items if it["reason"] == "outside_target_unit"
+    )
+    if outside_units:
+        md_lines += ["", "## 3. Aufschlüsselung `outside_target_unit`", ""]
+        for u_name, u_cnt in outside_units.most_common():
+            md_lines.append(f"- `{u_name}`: `{u_cnt}`")
+
+    atomic_write_text(removed_md_file, "\n".join(md_lines) + "\n")
 
     return {
         **summary,
         "output_path": str(out_file),
         "log_path": str(log_file),
+        "removed_report_path": str(removed_md_file),
     }
